@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Stefan Palan, Jürgen Fleiß
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The Flatpak's projects folder: where the first start creates the example project, so a new user can start without
-a dialog. The Flatpak may write ~/Documents/SlideMage (packaging/flatpak); Settings -> General can point the folder
+a dialog. The Flatpak may write SlideMage in the Documents folder (packaging/flatpak); Settings -> General can point the folder
 elsewhere, through the folder picker (the desktop portal keeps that grant). A native install has no such folder."""
 from __future__ import annotations
 
@@ -21,7 +21,10 @@ def in_flatpak() -> bool:
 
 
 def default_folder() -> Path:
-    return Path(os.environ.get("XDG_DOCUMENTS_DIR") or Path.home() / "Documents") / "SlideMage"
+    """Qt reads the host's user-dirs.dirs (the manifest shares it), so a localized Documents folder is found."""
+    from PySide6.QtCore import QStandardPaths
+
+    return Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DocumentsLocation)) / "SlideMage"
 
 
 def get() -> Path:

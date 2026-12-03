@@ -7,6 +7,7 @@ from __future__ import annotations
 import os
 
 import pytest
+from PySide6.QtCore import QStandardPaths
 from PySide6.QtWidgets import QFileDialog, QPushButton
 
 from slidemage import project, projects_folder
@@ -17,7 +18,7 @@ from slidemage.ui.dialogs.open_project import OpenProjectSheet
 def flatpak(monkeypatch, tmp_path):
     monkeypatch.setattr(project, "config_dir", lambda: tmp_path / "config")
     monkeypatch.setenv("FLATPAK_ID", "io.github.SlideMage.SlideMage")
-    monkeypatch.setenv("XDG_DOCUMENTS_DIR", str(tmp_path / "Documents"))
+    monkeypatch.setattr(QStandardPaths, "writableLocation", lambda location: str(tmp_path / "Dokumente"))
 
 
 def never() -> None:
@@ -26,7 +27,7 @@ def never() -> None:
 
 def test_first_start_creates_the_example_in_the_default_folder(tmp_path):
     path = projects_folder.first_start_project(never)
-    assert path == tmp_path / "Documents" / "SlideMage" / projects_folder.EXAMPLE_NAME
+    assert path == tmp_path / "Dokumente" / "SlideMage" / projects_folder.EXAMPLE_NAME
     assert project.is_project(path) and (path / "decks" / "slidemage-manual.tex").is_file()
     assert not (path.parent / "latex").exists()                # the bundled framework, no copy in the user's folder
 
@@ -34,7 +35,7 @@ def test_first_start_creates_the_example_in_the_default_folder(tmp_path):
 def test_only_the_first_start_creates_it(tmp_path):
     project.save_last_project(tmp_path / "elsewhere")
     assert projects_folder.first_start_project(never) is None
-    assert not (tmp_path / "Documents").exists()
+    assert not (tmp_path / "Dokumente").exists()
 
 
 def test_a_native_install_has_no_projects_folder(monkeypatch):
