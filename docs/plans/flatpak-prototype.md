@@ -2,27 +2,34 @@
 
 The prototype is complete when a user can open a project, compile a deck, translate a slide through the embedded Claude Code terminal, review the edit, and compile the result. TeX runs inside the Flatpak, and the Claude plugin provides Claude Code there. The user selects the project folder and decides when to submit each prompt.
 
-## Checkpoint and handoff — 2026-12-03
+## Checkpoint and handoff — 2026-12-03, afternoon
 
-The implementation is on the local `flatpak-prototype` branch. The installed x86-64 Flatpak is `io.github.SlideMage.SlideMage`, OSTree commit `4f29602b`. Use `packaging/flatpak/README.md` in the prototype checkout for build and install instructions and the acceptance commands.
+The implementation is on the `flatpak-prototype` branch of the fork `JuergenFleiss/SlideMage-v1`. Use `packaging/flatpak/README.md` for build and install instructions and the acceptance commands.
 
-- The user submitted a real Claude Pro translation through Claude plugin 1.6.0 in the installed app, using the CLI bundled at that time. The linked German slide `vsc` remains saved alongside its English source `f64`. After the portal lock fix, both review marks were restored with deck provenance for the German slide. Keep that translation for subsequent checks.
-- The German preview and `../flatpak-env/demo/pdf/Risiko-messen.pdf` were verified. The exported deck contains the translated text, vector figure, and resolved Markowitz citation.
-- Installed checks passed with `packaging/flatpak/check-tex.sh` and `packaging/flatpak/check-portal.sh`. The portal regression covers creation, plugin editing and preview, review persistence across reopening, and PDF output.
-- The standalone bundle `../flatpak-env/SlideMage-x86_64.flatpak` (336 MB) was exported and verified offline. It imported into a scratch OSTree repo, `fsck` was clean (9206 objects), and its commit `4f29602b` equals the build repo and the installed app. The header carries the Flathub runtime repo. The user launched the installed build and confirmed it looks good.
+**State**
 
-**Decisions**
+- Claude Code is no longer bundled (`0964c6eb`).
+- GitHub Actions builds x86-64 and ARM64 on native runners. Both are green (`190d6cdc`); ARM64 wheels exist for lxml, pillow and pymupdf.
+- Projects folder (`a92c9727`, `5d00423f`, `93385793`): the permission is `xdg-documents/SlideMage:create`. The first start creates the example project there without a dialog, so there is no folder picker. The app finds the default as the granted mount (`~/*/SlideMage` plus `ismount`), so localized folders such as `~/Dokumente` work without a user-dirs permission. **Settings → General → Projects folder → Change…** picks another folder through the portal and shows its real host path (document-portal xattr). The picker is offered again if the folder is gone.
+- Claude plugin (`slidemage-plugin-claude`, branch `feature/flatpak-claude` on the fork `JuergenFleiss/slidemage-plugin-claude`):
+  - v1.7.0 (`c43c02f`): in the Flatpak, when no `claude` is found, a card offers **Download Claude Code (400 MB)** from `downloads.claude.ai`. Nothing downloads before the click. The sha256 is checked against Anthropic's manifest. The CLI is installed to `$XDG_DATA_HOME/claude-code/<version>/claude` with a `bin/claude` symlink. Anthropic's own updater is disabled in the sandbox; the plugin checks for updates at most daily, only after the consented install, and a setting turns this off. Outside the Flatpak nothing changes.
+  - v1.7.1 (`22298b5`) fixes the clipped card layout and shortens the button label.
+  - Plugin suite: 180 passed, 10 failed, 2 skipped. The 10 failures also fail on plugin `origin/main` (outdated fake host and error wording against current SlideMage), so this branch did not cause them.
+- End-to-end test, 2026-12-03, CI build `88d83edd` (from `93385793`) in the user installation: plugin 1.7.0 installed from file, the download button worked, and Claude Code 2.1.335 downloaded into the app data folder and ran with SlideMage's MCP tools and hooks in the portal project folder. The login was the app-private one from the morning test (`config/claude` in the app's data dir), not the host's.
+- Earlier checks still hold: the translation through plugin 1.6.0 (bundled CLI at the time), the German preview and PDF, `check-tex.sh`, `check-portal.sh`, and the offline bundle export of the old build `4f29602b`. Rollback: that build is still in `.worktrees/flatpak-env/repo` (remote `slidemage-local`).
 
-- Claude Code is no longer bundled. The `slidemage-plugin-claude` repo provides it in the Flatpak by downloading it from Anthropic into the app data dir, where it updates itself. SlideMage does not redistribute it. Check Flathub's stance on a plugin downloading a native binary before submitting.
-- The Flatpak may write `~/Documents/SlideMage` (`--filesystem=xdg-documents/SlideMage:create`). The Flatpak mounts that grant at its real host path, so the app finds the folder as the one `~/*/SlideMage` mount, also when the Documents folder is localized (`Dokumente`); without one it asks Qt. Flathub wants minimal static permissions, so the Flatpak does not share `xdg-config/user-dirs.dirs`. The first start creates the example project there, so a new user starts without a dialog. **Settings → General → Projects folder → Change…** picks another folder through the portal and shows its host path (extended attribute `user.document-portal.host-path`, else the sandbox path). A chosen folder that is gone is asked for again at the next first start. Opening a project elsewhere still uses the folder picker.
-- Builds for x86-64 and ARM64 run on GitHub runners after pushing to the fork `JuergenFleiss/SlideMage-v1`.
-- Flathub publication is possible later. The user already maintains aTrain there.
+**Pending**
 
-**Next steps, in order**
+- First-start test with an empty data folder: example project in `~/Dokumente/SlideMage`, login prompt, 1.7.1 card layout.
+- SlideMage's own model dropdown truncates its label ("…nstall a plugin.").
+- Decide whether to verify Anthropic's `manifest.json.sig`.
+- PRs (SlideMage-v1 `flatpak-prototype` to `main`, plugin `feature/flatpak-claude`) only after the user's OK.
 
-1. GitHub build workflow for x86-64 and ARM64.
-2. The Claude plugin installs or locates `claude`.
-3. PR to `main` after user approval.
+**Flathub**
+
+- The generative-AI policy forbids AI-generated or AI-assisted manifests and AI-opened submission PRs. A submission needs a manifest written and submitted by the maintainer; ours is a reference.
+- The guidelines say nothing about plugins downloading binaries at runtime. In this design Flathub hosts nothing proprietary.
+- Lesson from the maintainer's other Flathub app (aTrain): reviewers object to automatic large downloads on first start, hence the explicit button.
 
 ## 1. Compile a real deck
 
