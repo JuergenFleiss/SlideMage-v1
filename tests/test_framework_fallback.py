@@ -3,6 +3,8 @@
 """Framework discovery after a neighboring checkout is removed."""
 from pathlib import Path
 
+import pytest
+
 from slidemage import compiler, project, slide_templates
 
 BUNDLED = Path(__file__).resolve().parents[1] / "latex"
@@ -49,3 +51,25 @@ def test_local_and_environment_frameworks_take_precedence(tmp_path, monkeypatch)
     assert project.fallback_framework_dir(ctx.root) is None
     assert slide_templates.framework_dirs(ctx.root) == [elsewhere, own]
     assert compiler.build_env(ctx)[project.LATEX_ENV_VAR] == str(elsewhere)
+
+
+def test_new_project_in_flatpak_portal_uses_bundled_framework(tmp_path, monkeypatch):
+    runtime = tmp_path / "runtime"
+    runtime.mkdir()
+    document_mount = tmp_path / "run" / "flatpak" / "doc"
+    document_mount.mkdir(parents=True)
+    try:
+        (runtime / "doc").symlink_to(document_mount, target_is_directory=True)
+    except OSError:
+        pytest.skip("directory symlinks are unavailable")
+    root = document_mount / "grant" / "Lectures"
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(runtime))
+    monkeypatch.setenv("FLATPAK_ID", "io.github.SlideMage.SlideMage")
+    monkeypatch.delenv(project.LATEX_ENV_VAR, raising=False)
+
+    project.init_project(root, copy_example=True)
+
+    assert project.is_project(root)
+    assert (root / "decks" / "slidemage-manual.tex").is_file()
+    assert not (root.parent / "latex").exists()
+    assert compiler.build_env(project.ProjectContext.at(root))[project.LATEX_ENV_VAR] == str(BUNDLED)

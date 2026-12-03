@@ -5,8 +5,8 @@
 The installers (packaging/install-slidemage.sh, packaging/slidemage.iss) run it as their last step, and
 tests/installer/ runs it in each Linux container. It makes a project from the bundled example in a temporary folder
 (project.init_project, which also copies the framework beside it) and compiles one small deck per bundled layout
-profile and template, each with a citation through biblatex and biber, through the same compiler.run_job the window
-uses. No window; prints one line per deck and exits 0 only when every deck compiled.
+profile and template, each with an image and a citation through biblatex and biber, through the same
+compiler.run_job the window uses. No window; prints one line per deck and exits 0 only when every deck compiled.
 
 The first compile on a fresh TeX installation can take minutes (luaotfload builds its font list, MiKTeX installs
 packages as it goes), so each deck has a generous time limit (DECK_SECONDS) and the caller says so to the user.
@@ -34,6 +34,7 @@ DECKS = (
 BUNDLED_FIRA_DECK = "selftest-fira-bundled"     # defines \SMBundledFiraOverride (SlideMage_layout_fira.tex)
 CITATION_KEY = "markowitz1952"      # in example/SlideMage.bib
 CITATION_AUTHOR = "Markowitz"       # what the resolved citation and the reference list print
+IMAGE_PATH = "media/correlation-matrix-example.png"
 DECK_SECONDS = 900                  # per deck; the first one may install packages and build the font list
 EXIT_TEX_MISSING = 2                # no latexmk on PATH: nothing was compiled
 
@@ -53,6 +54,7 @@ def deck_text(template: str, layout: str | None, bundled_fira: bool = False) -> 
         "\\begin{document}\n"
         "\\begin{frame}{SlideMage self-test}\n"
         f"A citation: \\parencite{{{CITATION_KEY}}}. \\texttt{{Monospaced code.}} \\textbf{{Bold}} \\emph{{italic}}.\n"
+        f"\\par\\includegraphics[height=0.55\\textheight]{{{IMAGE_PATH}}}\n"
         "\\end{frame}\n"
         "\\begin{frame}{References}\n"
         "\\printbibliography\n"
@@ -88,11 +90,17 @@ def _compile(ctx, deck, font: str, log) -> tuple[bool, str]:
     # A citation biber did not resolve still gives a PDF, with the key in bold instead of the reference.
     import pymupdf
 
+    image = pymupdf.Pixmap(ctx.root / IMAGE_PATH)
     with pymupdf.open(pdf) as document:
-        text = " ".join(page.get_text() for page in document)
+        citation = document[0].get_text()
+        references = " ".join(document[index].get_text() for index in range(1, len(document)))
+        image_visible = any((item["width"], item["height"]) == (image.width, image.height)
+                            for item in document[0].get_image_info())
         fonts = {entry[3].split("+")[-1] for page in document for entry in page.get_fonts()}
-    if CITATION_KEY in text or CITATION_AUTHOR not in text:
+    if CITATION_KEY in citation or CITATION_AUTHOR not in citation or CITATION_AUTHOR not in references:
         return False, f"the citation was not resolved (biber), see {pdf}"
+    if not image_visible:
+        return False, f"the PDF has no {IMAGE_PATH} image on its first page, see {pdf}"
     if not any(name.lower().startswith(font.lower()) for name in fonts):
         return False, f"the PDF has no {font} font (it has {', '.join(sorted(fonts))}), see {pdf}"
     return True, str(pdf)

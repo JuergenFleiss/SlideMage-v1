@@ -1,8 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Stefan Palan, Jürgen Fleiß
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The embedded terminal as a service: a program on a pseudo-terminal, and the xterm view that shows it. Nothing
-in here knows Claude Code; session.py (the Claude Code session) and view.py use it like a plugin does
-(Host.terminal(), plugin_api.TerminalService).
+"""The embedded terminal as a service: a program on a pseudo-terminal, and the xterm view that shows it.
+Plugins use it through Host.terminal() and plugin_api.TerminalService.
 
 Two layers. PtySession is the process alone, with Qt signals: the reader thread of pty_process.py calls back on its
 own thread, and the signals bring the output and the exit to the GUI thread. A restart (or a stop) must not be
@@ -21,7 +20,7 @@ from pathlib import Path
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import QWidget
 
-from .... import diagnostics
+from .... import diagnostics, project
 from ....pty_process import PtyProcess
 from ...kit.tokens import Tokens, tokens_for
 
@@ -147,8 +146,13 @@ class TerminalService:
         if widget is not None and not with_widget:
             raise ValueError("widget cannot be supplied with with_widget=False")
         widget = (widget or self.create_widget()) if with_widget else None
-        session = TerminalSession(argv, os.environ.copy() if env is None else env,
-                                  self.root if cwd is None else cwd, widget)
+        cwd = self.root if cwd is None else cwd
+        env = os.environ.copy() if env is None else env
+        if argv and argv[0] == "/app/bin/claude":
+            env = dict(env)
+            if project.apply_portal_cwd_preload(cwd, env):
+                env["PWD"] = str(cwd.resolve())
+        session = TerminalSession(argv, env, cwd, widget)
         if on_output is not None:
             session.output.connect(on_output)
         if on_exit is not None:

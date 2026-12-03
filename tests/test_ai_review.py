@@ -98,7 +98,17 @@ def test_failed_atomic_write_leaves_the_previous_store_intact(project, monkeypat
     assert not list(project.settings_dir.glob("*.tmp"))
 
 
-def test_concurrent_process_marks_and_reviews_do_not_lose_updates(project):
+@pytest.mark.parametrize("portal", [False, True], ids=["native", "flatpak-portal"])
+def test_concurrent_process_marks_and_reviews_do_not_lose_updates(project, tmp_path, monkeypatch, portal):
+    if portal:
+        if sys.platform != "linux":
+            pytest.skip("Flatpak runs on Linux")
+        runtime = tmp_path / "runtime"
+        runtime.mkdir()
+        (runtime / "doc").symlink_to(project.root.parent, target_is_directory=True)
+        monkeypatch.setenv("XDG_RUNTIME_DIR", str(runtime))
+        monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+        monkeypatch.setenv("FLATPAK_ID", "io.github.SlideMage.SlideMage")
     paths = []
     for index in range(8):
         path = project.slides_dir / f"a{index}x-EN-Test-current.tex"
@@ -119,6 +129,28 @@ def test_concurrent_process_marks_and_reviews_do_not_lose_updates(project):
         _, err = process.communicate(timeout=30)
         assert process.returncode == 0, err.decode()
     assert set(ai_review.unreviewed(project)) == {p.relative_to(project.root).as_posix() for p in paths[:4]}
+    if portal:
+        assert not project.ai_review_path.with_suffix(".lock").exists()
+        assert len(list((tmp_path / "config" / "slidemage" / "portal-locks").glob("*.lock"))) == 1
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Flatpak runs on Linux")
+def test_two_flatpak_grants_of_the_same_folder_use_one_lock(tmp_path, monkeypatch):
+    from slidemage.filelock import build_lock
+
+    runtime = tmp_path / "runtime"
+    doc = runtime / "doc"
+    path_a = doc / "one" / "project" / ".slidemage" / "ai-review.lock"
+    path_b = doc / "two" / "project" / ".slidemage" / "ai-review.lock"
+    monkeypatch.setenv("FLATPAK_ID", "io.github.SlideMage.SlideMage")
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(runtime))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setattr("os.getxattr", lambda *_: b"/original/project/.slidemage")
+
+    with build_lock(path_a), build_lock(path_b, blocking=False) as same_lock:
+        assert not same_lock
+    with build_lock(path_b, blocking=False) as same_lock:
+        assert same_lock
 
 
 def test_rejected_noop_and_stale_edits_do_not_mark(project):

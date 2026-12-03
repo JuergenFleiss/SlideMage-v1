@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.SlideMage.SlideMage</id>
+  <name>SlideMage</name>
+  <summary>Build and manage LaTeX Beamer slide decks</summary>
+  <metadata_license>MIT</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="io.github.slidemage">
+    <name>SlideMage contributors</name>
+  </developer>
+  <description>
+    <p>Organize, edit, preview and compile LaTeX Beamer slide decks.
+      SlideMage includes a LaTeX framework and an example project.</p>
+  </description>
+  <launchable type="desktop-id">io.github.SlideMage.SlideMage.desktop</launchable>
+  <url type="homepage">https://github.com/SlideMage/SlideMage</url>
+  <content_rating type="oars-1.1"/>
+</component>

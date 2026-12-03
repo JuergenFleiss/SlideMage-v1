@@ -5,6 +5,7 @@ Claude Code hook process to import (no Qt, compiler or PDF libraries)."""
 from __future__ import annotations
 
 import errno
+import hashlib
 import os
 import time
 from contextlib import contextmanager
@@ -13,9 +14,34 @@ from pathlib import Path
 from .preview_metrics import stage
 
 
+def _lock_file(path: Path) -> Path:
+    if not os.environ.get("FLATPAK_ID"):
+        return path
+    from .project import config_dir, is_flatpak_document_path
+
+    if not is_flatpak_document_path(path):
+        return path
+    # The document portal can proxy file writes but does not implement flock.
+    # Flatpak's app-private config is shared by the GUI and its hook processes.
+    # Alias grants of the same host folder use the same lock when the portal
+    # supplies its host path. The path is used only as a lock identifier.
+    identity = path.resolve()
+    try:
+        parent = Path(os.fsdecode(os.getxattr(identity.parent, "user.document-portal.host-path").rstrip(b"\0")))
+    except OSError:
+        pass
+    else:
+        if parent.is_absolute():
+            identity = parent / identity.name
+    key = hashlib.sha256(os.fsencode(identity)).hexdigest()
+    return config_dir() / "portal-locks" / f"{key}.lock"
+
+
 @contextmanager
 def build_lock(path: Path, *, blocking=True, shared=False, cancel=None):
     """OS-owned lock, released on crashes as well as normal returns."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path = _lock_file(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open('a+b') as stream:
         acquired = False

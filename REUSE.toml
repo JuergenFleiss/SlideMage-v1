@@ -14,6 +14,13 @@ precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Stefan Palan, Jürgen Fleiß"
 SPDX-License-Identifier = "GPL-3.0-or-later"
 
+# AppStream metadata is published under a permissive metadata license.
+[[annotations]]
+path = ["packaging/flatpak/io.github.SlideMage.SlideMage.metainfo.xml"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Stefan Palan, Jürgen Fleiß"
+SPDX-License-Identifier = "MIT"
+
 # The bundled fonts keep their own licences (src/slidemage/assets/fonts/README.md).
 [[annotations]]
 path = ["src/slidemage/assets/fonts/Roboto*.ttf", "src/slidemage/assets/fonts/LICENSE-Roboto*.txt"]

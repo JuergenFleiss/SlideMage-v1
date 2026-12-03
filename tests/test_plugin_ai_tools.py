@@ -6,11 +6,13 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+from io import BytesIO
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 from conftest import make_project
+from PIL import Image
 
 from slidemage import plugin_api, project
 from slidemage.ai.agent_types import ToolCall
@@ -34,6 +36,22 @@ def test_ai_tools_is_the_claude_code_toolbox(host):
     assert [s.name for s in box.specs] == [t.spec.name for t in CLAUDE_CODE_TOOLS]
     assert box.ctx.scope == "slide" and box.ctx.focus_slide is None
     assert "Decks: test" in box.execute(ToolCall("1", "list_slides", {})).text
+
+
+def test_ai_preview_exports_cached_webp_as_lossless_png(host, monkeypatch):
+    from slidemage.ai.tools import slidemage
+
+    pixel = (20, 40, 60, 200)
+    cached = BytesIO()
+    Image.new("RGBA", (10, 10), pixel).save(cached, format="WEBP", lossless=True)
+    monkeypatch.setattr(slidemage, "preview_batch_output", lambda *_args: ("Rendered", [cached.getvalue()]))
+    result = host.ai_tools().execute(ToolCall("1", "render_preview", {"slide": "abc"}))
+
+    assert not result.is_error, result.text
+    payload, = result.images
+    assert payload.startswith(b"\x89PNG\r\n\x1a\n")
+    with Image.open(BytesIO(payload)) as image:
+        assert image.format == "PNG" and image.getpixel((0, 0)) == pixel
 
 
 def test_scope_and_focus_slide_reach_the_tools(host):

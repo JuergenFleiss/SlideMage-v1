@@ -42,6 +42,37 @@ def test_a_short_command_reports_output_and_exit(service, tmp_path):
     session.stop()          # twice is fine
 
 
+def test_bundled_claude_keeps_the_document_portal_working_directory(service, tmp_path, monkeypatch):
+    from slidemage.ui.workspace.terminal import service as terminal_service
+
+    runtime = tmp_path / "runtime"
+    root = runtime / "doc" / "grant" / "My project"
+    root.mkdir(parents=True)
+    monkeypatch.setenv("FLATPAK_ID", "io.github.SlideMage.SlideMage")
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(runtime))
+    launches = []
+
+    def capture(argv, cwd, env, *_):
+        launches.append((argv, cwd, env))
+
+    monkeypatch.setattr(terminal_service, "PtyProcess", capture)
+    argv = ["/app/bin/claude", "--append-system-prompt", "Existing prompt"]
+    library = "/app/lib/libslidemage-portal-cwd.so"
+    env = {"SLIDEMAGE_PORTAL_CWD_LIBRARY": library, "SLIDEMAGE_PROJECT": str(root), "PWD": str(tmp_path),
+           "LD_PRELOAD": "existing.so"}
+    service.start(argv, env, root, with_widget=False)
+    command, cwd, child_env = launches[0]
+    assert command == argv and cwd == root
+    assert child_env["SLIDEMAGE_PROJECT"] == child_env["PWD"] == str(root)
+    assert child_env["LD_PRELOAD"] == f"{library} existing.so"
+    assert "SLIDEMAGE_PORTAL_CWD_LIBRARY" not in child_env
+    assert env["PWD"] == str(tmp_path) and env["LD_PRELOAD"] == "existing.so"
+
+    service.start(["sh"], env, root, with_widget=False)
+    service.start(argv, env, tmp_path, with_widget=False)
+    assert launches[1][2]["LD_PRELOAD"] == launches[2][2]["LD_PRELOAD"] == "existing.so"
+
+
 def test_input_reaches_the_program_and_stop_ends_it(service):
     out, codes = [], []
     session = service.start(["cat"], with_widget=False, on_output=out.append, on_exit=codes.append)

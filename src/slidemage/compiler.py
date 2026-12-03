@@ -692,6 +692,7 @@ def _find_git_perl_bin() -> Optional[Path]:
 
 def build_env(ctx: project.ProjectContext) -> dict:
     env = os.environ.copy()
+    project.apply_portal_cwd_preload(ctx.root, env)
     perl_bin = _find_git_perl_bin()
     if perl_bin is not None:
         env["PATH"] = str(perl_bin) + os.pathsep + env.get("PATH", "")

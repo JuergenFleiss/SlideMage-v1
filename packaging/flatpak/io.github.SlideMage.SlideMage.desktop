@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=SlideMage
+Comment=Build and manage LaTeX Beamer slide decks
+Exec=slidemage
+Icon=io.github.SlideMage.SlideMage
+Terminal=false
+Categories=Office;
+StartupWMClass=SlideMage

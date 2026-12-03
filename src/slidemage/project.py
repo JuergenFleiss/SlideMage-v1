@@ -548,6 +548,24 @@ def fallback_framework_dir(root: Path) -> Path | None:
     return bundled if bundled is not None and (bundled / "SlideMage_base.tex").is_file() else None
 
 
+def is_flatpak_document_path(path: Path) -> bool:
+    """Whether the path is inside the app's Flatpak document portal mount."""
+    runtime_dir = os.environ.get("XDG_RUNTIME_DIR")
+    if not runtime_dir or not os.environ.get("FLATPAK_ID"):
+        return False
+    return (Path(runtime_dir) / "doc").resolve() in path.resolve().parents
+
+
+def apply_portal_cwd_preload(path: Path, env: dict[str, str]) -> bool:
+    """Enable the document-portal cwd fallback for this child process environment."""
+    library = env.pop("SLIDEMAGE_PORTAL_CWD_LIBRARY", "")
+    if not library or not is_flatpak_document_path(path):
+        return False
+    previous = env.get("LD_PRELOAD")
+    env["LD_PRELOAD"] = f"{library} {previous}" if previous else library
+    return True
+
+
 def has_example_template() -> bool:
     """Whether init_project(..., copy_example=True) actually has
     something to copy -- both the example project and the LaTeX
@@ -560,11 +578,12 @@ def init_project(path: Path, copy_example: bool = True) -> None:
     """Turn an ordinary folder into a minimal, valid project.
 
     copy_example=True seeds it with the bundled demo project, then copies
-    the sibling LaTeX framework only when one is not already there. An
-    empty scaffold is created when copy_example is False or the template is
-    unavailable. Existing unrelated files are preserved; any path the
-    operation would overwrite or replace raises ProjectCreationError before
-    any project files are written.
+    the sibling LaTeX framework if one is not already there and the project
+    was not selected through the Flatpak document portal. An empty scaffold
+    is created when copy_example is False or the template is unavailable.
+    Existing unrelated files are preserved; any path the operation would
+    overwrite or replace raises ProjectCreationError before any project
+    files are written.
     """
     path = Path(path)
     if os.path.lexists(path) and (path.is_symlink() or not path.is_dir()):
@@ -581,7 +600,10 @@ def init_project(path: Path, copy_example: bool = True) -> None:
         )
         latex_dir = template_dir("latex")
         sibling_latex = path.parent / "latex"
-        copied_latex = latex_dir is not None and not os.path.lexists(sibling_latex)
+        # A document portal grant covers the selected folder and its descendants. Use the
+        # bundled framework when the project was created through such a grant.
+        copied_latex = (latex_dir is not None and not is_flatpak_document_path(path)
+                        and not os.path.lexists(sibling_latex))
         if copied_latex:
             shutil.copytree(latex_dir, sibling_latex)
         # The baseline for later updates of these copies (bundled_copies.py):

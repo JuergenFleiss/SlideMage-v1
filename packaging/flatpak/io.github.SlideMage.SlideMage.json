@@ -1,0 +1,73 @@
+{
+    "id": "io.github.SlideMage.SlideMage",
+    "runtime": "org.kde.Platform",
+    "runtime-version": "6.11",
+    "sdk": "org.kde.Sdk",
+    "base": "io.qt.PySide.BaseApp",
+    "base-version": "6.11",
+    "command": "slidemage",
+    "add-extensions": {
+        "org.freedesktop.Sdk.Extension.texlive": {
+            "directory": "texlive",
+            "version": "25.08"
+        }
+    },
+    "build-options": {
+        "env": {
+            "BASEAPP_DISABLE_NUMPY": "1"
+        }
+    },
+    "finish-args": [
+        "--share=ipc",
+        "--socket=wayland",
+        "--socket=fallback-x11",
+        "--device=dri",
+        "--share=network",
+        "--env=QT_QPA_PLATFORMTHEME=xdgdesktopportal",
+        "--env=QTWEBENGINEPROCESS_PATH=/app/bin/QtWebEngineProcess",
+        "--env=QTWEBENGINE_DICTIONARIES_PATH=/app/qtwebengine_dictionaries",
+        "--env=PYTHONPATH=/app/share/slidemage/src:/app/lib/python3.13/site-packages",
+        "--env=DISABLE_UPDATES=1",
+        "--env=SLIDEMAGE_PORTAL_CWD_LIBRARY=/app/lib/libslidemage-portal-cwd.so",
+        "--env=BROWSER=/usr/bin/xdg-open"
+    ],
+    "cleanup-commands": [
+        "/app/cleanup-BaseApp.sh",
+        "rm -f /app/share/metainfo/io.qt.PySide.BaseApp.metainfo.xml"
+    ],
+    "modules": [
+        "python-dependencies.json",
+        {
+            "name": "slidemage",
+            "buildsystem": "simple",
+            "build-commands": [
+                "install -Dm755 slidemage.sh /app/bin/slidemage",
+                "install -Dm644 texlive-env.sh /app/share/slidemage/texlive-env.sh",
+                "install -d /app/lib",
+                "cc -shared -fPIC -O2 -Wall -Wextra -o /app/lib/libslidemage-portal-cwd.so portal-cwd.c -ldl",
+                "install -d /app/texlive",
+                "cp -R src example latex /app/share/slidemage/",
+                "install -Dm644 io.github.SlideMage.SlideMage.desktop -t /app/share/applications/",
+                "install -Dm644 io.github.SlideMage.SlideMage.metainfo.xml -t /app/share/metainfo/",
+                "install -d /app/share/icons/hicolor/scalable/apps/",
+                "sed -E '1s/( width=\"([0-9]+)\") height=\"[0-9]+\"/\\1 height=\"\\2\"/' src/slidemage/assets/icon.svg > /app/share/icons/hicolor/scalable/apps/io.github.SlideMage.SlideMage.svg",
+                "install -Dm644 LICENSE THIRD_PARTY_NOTICES.md -t /app/share/licenses/io.github.SlideMage.SlideMage/",
+                "cp -R LICENSES /app/share/licenses/io.github.SlideMage.SlideMage/"
+            ],
+            "sources": [
+                {"type": "dir", "path": "../../src", "dest": "src"},
+                {"type": "dir", "path": "../../example", "dest": "example"},
+                {"type": "dir", "path": "../../latex", "dest": "latex"},
+                {"type": "file", "path": "../../LICENSE"},
+                {"type": "dir", "path": "../../LICENSES", "dest": "LICENSES"},
+                {"type": "file", "path": "../../THIRD_PARTY_NOTICES.md"},
+                {"type": "file", "path": "slidemage.sh"},
+                {"type": "file", "path": "texlive-env.sh"},
+                {"type": "file", "path": "portal-cwd.c"},
+                {"type": "file", "path": "io.github.SlideMage.SlideMage.desktop"},
+                {"type": "file", "path": "io.github.SlideMage.SlideMage.metainfo.xml"}
+            ]
+        },
+        "claude-code.json"
+    ]
+}

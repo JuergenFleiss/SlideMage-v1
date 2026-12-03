@@ -1,0 +1,19 @@
+{
+  "name": "claude-code",
+  "buildsystem": "simple",
+  "only-arches": ["x86_64"],
+  "build-options": {
+    "strip": false,
+    "no-debuginfo": true
+  },
+  "build-commands": [
+    "install -Dm755 claude /app/bin/claude"
+  ],
+  "sources": [
+    {
+      "type": "file",
+      "url": "https://downloads.claude.ai/claude-code-releases/2.1.332/linux-x64/claude",
+      "sha256": "a2df1f41bb00250992926420d0063f89b127cb81abdd284dbefb80c50ff1d026"
+    }
+  ]
+}
