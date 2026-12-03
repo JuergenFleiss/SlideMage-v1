@@ -45,32 +45,20 @@ included image and resolved citation.
    citation on **Footnotes, sources, citations** (`1nz`).
 3. Exit SlideMage, launch it again, and reopen the same project. Confirm the saved edit is present.
 
-## Verify Claude Code and slide translation
+## Verify slide translation
 
-The app ships Anthropic’s native Claude Code 2.1.332. Flatpak Builder checks the download against the SHA-256
-from Anthropic’s signed release manifest. Keep `claude-code.json` last in the Flatpak module list so another
-module’s debug-info processing cannot alter the installed binary.
-[Anthropic binary verification instructions](https://code.claude.com/docs/en/setup#binary-integrity-and-code-signing)
+The Flatpak does not ship Claude Code. The Claude plugin will install and update the CLI inside the app’s data
+directory (pending). The steps below need that plugin-provided CLI.
 
 The launcher sets `$XDG_CONFIG_HOME/claude` as the app-private directory for Claude Code’s settings, login,
-and history. The CLI opens browser links through the desktop portal.
-
-For projects opened through the directory picker, Claude Code starts in the selected directory. Claude Code
-and TeX use a local helper to recover that working directory if the document portal reports it as deleted
-while the files are still accessible.
+and history. For projects opened through the directory picker, Claude Code starts in the selected directory.
+Claude Code and TeX use a local helper to recover that working directory if the document portal reports it as
+deleted while the files are still accessible.
 SlideMage and its hook processes share app-private locks when updating portal projects. Use one installation
-at a time for a portal project's review data because a native SlideMage process uses the project's own lock file.
+at a time for a portal project’s review data because a native SlideMage process uses the project’s own lock file.
 
-```sh
-flatpak run --command=claude io.github.SlideMage.SlideMage --version
-flatpak run --command=sha256sum io.github.SlideMage.SlideMage /app/bin/claude
-```
-
-Compare the reported digest with the `sha256` in [claude-code.json](claude-code.json).
-
-1. Open a project through the folder picker. In **Settings → Extensions → Plugins**, install **Claude 1.6.0**
+1. Open a project through the folder picker. In **Settings → Extensions → Plugins**, install the Claude plugin
    from the catalogue and restart SlideMage to load it.
-   [Published plugin release](https://github.com/SlideMage/slidemage-plugin-claude/releases/tag/v1.6.0)
 2. Choose **Cloud · Claude Code** in the assistant and select **Sign in…**. Follow Claude Code’s prompts and
    finish sign-in with your own account. Send a short prompt in the embedded terminal and check that it
    receives a reply.
@@ -82,16 +70,6 @@ Compare the reported digest with the `sha256` in [claude-code.json](claude-code.
 5. Type `/exit` in Claude Code and confirm the terminal reports that the process ended. Fully exit SlideMage,
    relaunch it, and reopen the project. Verify that the translation persists and that a new Claude Code session
    starts with the existing login.
-
-To inspect login status from a terminal, set the same configuration directory as the desktop launcher. Use
-`claude auth login` in place of `claude auth status` to sign in from that terminal.
-
-```sh
-flatpak run --command=sh io.github.SlideMage.SlideMage -c '
-  export CLAUDE_CONFIG_DIR="$XDG_CONFIG_HOME/claude"
-  exec claude auth status
-'
-```
 
 ## Check effective permissions
 
@@ -111,13 +89,11 @@ flatpak run --command=sh "$app_id" -ec '
 
 Check that the effective context excludes broad host filesystem and session bus permissions, access to the
 host’s Claude configuration, and the `org.freedesktop.Flatpak` host-command service. SlideMage, its plugins,
-and the embedded CLI have network access and share access to the app’s private files and to projects granted
+and any CLI they install have network access and share access to the app’s private files and to projects granted
 through the directory picker. [Flatpak sandbox permissions](https://docs.flatpak.org/en/latest/sandbox-permissions.html)
 
 ## Distribution
 
-This is a local x86-64 prototype. The package pins the official binary and disables the CLI updater so version
-changes go through a Flatpak rebuild. Review Anthropic’s conditions before distributing a build with Claude Code,
-including their Commercial Terms of Service, unmodified binary and authentication requirements, and user billing.
-ARM64 and Flathub publication are outside the prototype.
-[Anthropic distribution conditions](https://code.claude.com/docs/en/legal-and-compliance#can-customers-offer-claude-code-in-their-products)
+This is a local x86-64 prototype. SlideMage does not redistribute Claude Code. The Claude plugin will download
+it from Anthropic into the app’s data directory, where it updates itself. ARM64 builds and Flathub publication
+are outside the prototype.

@@ -148,7 +148,7 @@ class TerminalService:
         widget = (widget or self.create_widget()) if with_widget else None
         cwd = self.root if cwd is None else cwd
         env = os.environ.copy() if env is None else env
-        if argv and argv[0] == "/app/bin/claude":
+        if argv and Path(argv[0]).name == "claude":
             env = dict(env)
             if project.apply_portal_cwd_preload(cwd, env):
                 env["PWD"] = str(cwd.resolve())

@@ -1,16 +1,27 @@
 # SlideMage Flatpak prototype
 
-The prototype is complete when a user can open a project, compile a deck, translate a slide through the embedded Claude Code terminal, review the edit, and compile the result. Both TeX and Claude Code run inside the Flatpak. The user selects the project folder and decides when to submit each prompt.
+The prototype is complete when a user can open a project, compile a deck, translate a slide through the embedded Claude Code terminal, review the edit, and compile the result. TeX runs inside the Flatpak, and the Claude plugin provides Claude Code there. The user selects the project folder and decides when to submit each prompt.
 
 ## Checkpoint and handoff — 2026-12-03
 
-The implementation is at `b51d1b1c` on the local `flatpak-prototype` branch. The installed x86-64 Flatpak is `io.github.SlideMage.SlideMage`, OSTree commit `4f29602b`. Use `packaging/flatpak/README.md` in the prototype checkout for build and install instructions and the acceptance commands.
+The implementation is on the local `flatpak-prototype` branch. The installed x86-64 Flatpak is `io.github.SlideMage.SlideMage`, OSTree commit `4f29602b`. Use `packaging/flatpak/README.md` in the prototype checkout for build and install instructions and the acceptance commands.
 
-- The user submitted a real Claude Pro translation through Claude plugin 1.6.0 in the installed app. The linked German slide `vsc` remains saved alongside its English source `f64`. After the portal lock fix, both review marks were restored with deck provenance for the German slide. Keep that translation for subsequent checks.
+- The user submitted a real Claude Pro translation through Claude plugin 1.6.0 in the installed app, using the CLI bundled at that time. The linked German slide `vsc` remains saved alongside its English source `f64`. After the portal lock fix, both review marks were restored with deck provenance for the German slide. Keep that translation for subsequent checks.
 - The German preview and `../flatpak-env/demo/pdf/Risiko-messen.pdf` were verified. The exported deck contains the translated text, vector figure, and resolved Markowitz citation.
-- Installed checks passed with `packaging/flatpak/check-tex.sh` and `packaging/flatpak/check-portal.sh`. The portal regression covers creation, plugin editing and preview, review persistence across reopening, and PDF output. The pinned native Claude Code binary also started offline from the actual portal-selected directory on `4f29602b`. The live Claude Pro session took place on the preceding build.
+- Installed checks passed with `packaging/flatpak/check-tex.sh` and `packaging/flatpak/check-portal.sh`. The portal regression covers creation, plugin editing and preview, review persistence across reopening, and PDF output.
+- The standalone bundle `../flatpak-env/SlideMage-x86_64.flatpak` (336 MB) was exported and verified offline. It imported into a scratch OSTree repo, `fsck` was clean (9206 objects), and its commit `4f29602b` equals the build repo and the installed app. The header carries the Flathub runtime repo. The user launched the installed build and confirmed it looks good.
 
-Work is paused here. A fresh GUI picker walkthrough and a fully user-driven rerun on the final installation are optional. If the project resumes, distribution and update policy for the optional CLI, ARM64, and Flathub are separate follow-up work. The handoff can be used without access to the user's Claude account.
+**Decisions**
+
+- Claude Code is no longer bundled. The `slidemage-plugin-claude` repo provides it in the Flatpak by downloading it from Anthropic into the app data dir, where it updates itself. SlideMage does not redistribute it. Check Flathub's stance on a plugin downloading a native binary before submitting.
+- Builds for x86-64 and ARM64 run on GitHub runners after pushing to the fork `JuergenFleiss/SlideMage-v1`.
+- Flathub publication is possible later. The user already maintains aTrain there.
+
+**Next steps, in order**
+
+1. GitHub build workflow for x86-64 and ARM64.
+2. The Claude plugin installs or locates `claude`.
+3. PR to `main` after user approval.
 
 ## 1. Compile a real deck
 
@@ -26,11 +37,11 @@ Declare the shared TeX Live extension for the chosen runtime. Use SlideMage’s 
 
 ## 2. Run Claude Code in the sandbox
 
-For the local prototype, put a pinned, unmodified official Claude Code binary on the sandbox’s `PATH`. Enable network access and keep Claude Code’s configuration in persistent, app-private storage. Let the CLI handle browser sign-in and the user’s choice of authentication method. SlideMage and its in-process plugins share the app’s permissions. Omit host-command permission and access to the host’s `~/.claude` directory. [Zed Terminal Threads](https://zed.dev/docs/ai/terminal-threads) · [Anthropic’s distribution conditions](https://code.claude.com/docs/en/legal-and-compliance#can-customers-offer-claude-code-in-their-products)
+The Flatpak does not ship Claude Code. The Claude plugin installs the official CLI from Anthropic into the app’s data directory and lets it update itself. Enable network access and keep Claude Code’s configuration in persistent, app-private storage. Let the CLI handle browser sign-in and the user’s choice of authentication method. SlideMage and its in-process plugins share the app’s permissions. Omit host-command permission and access to the host’s `~/.claude` directory. [Zed Terminal Threads](https://zed.dev/docs/ai/terminal-threads) · [Anthropic’s distribution conditions](https://code.claude.com/docs/en/legal-and-compliance#can-customers-offer-claude-code-in-their-products)
 
 **Acceptance checks**
 
-- [ ] On a machine without host Claude Code, launch the CLI from the installed Flatpak, complete browser sign-in, and send a prompt.
+- [ ] On a machine without host Claude Code, launch the plugin-provided CLI from the installed Flatpak, complete browser sign-in, and send a prompt.
 - [ ] Fully exit and restart the app. Verify Claude Code can resume using the user’s login.
 - [ ] Inspect the installed Flatpak’s effective permissions, including user overrides, to confirm it has neither host-command access nor access to the host’s Claude configuration.
 
@@ -50,4 +61,4 @@ Install Claude plugin v1.6.0 through SlideMage’s catalogue. Start with the rel
 
 Start with the deck compile, then test browser sign-in and login persistence before integrating the plugin. Allow roughly one engineering week for the first x86-64 prototype, assuming the TeX extension covers the example deck and the official CLI works with the selected runtime.
 
-After the end-to-end checks pass, decide how to distribute and update the optional CLI, then address ARM64 and Flathub submission.
+After the end-to-end checks pass, address ARM64 and Flathub submission.

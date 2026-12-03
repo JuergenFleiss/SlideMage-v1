@@ -56,7 +56,7 @@ def test_bundled_claude_keeps_the_document_portal_working_directory(service, tmp
         launches.append((argv, cwd, env))
 
     monkeypatch.setattr(terminal_service, "PtyProcess", capture)
-    argv = ["/app/bin/claude", "--append-system-prompt", "Existing prompt"]
+    argv = ["/data/claude/bin/claude", "--append-system-prompt", "Existing prompt"]
     library = "/app/lib/libslidemage-portal-cwd.so"
     env = {"SLIDEMAGE_PORTAL_CWD_LIBRARY": library, "SLIDEMAGE_PROJECT": str(root), "PWD": str(tmp_path),
            "LD_PRELOAD": "existing.so"}

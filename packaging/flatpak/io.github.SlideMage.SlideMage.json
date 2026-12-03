@@ -67,7 +67,6 @@
                 {"type": "file", "path": "io.github.SlideMage.SlideMage.desktop"},
                 {"type": "file", "path": "io.github.SlideMage.SlideMage.metainfo.xml"}
             ]
-        },
-        "claude-code.json"
+        }
     ]
 }
