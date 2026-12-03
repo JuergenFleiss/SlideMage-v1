@@ -45,7 +45,7 @@ Declare the shared TeX Live extension for the chosen runtime. Use SlideMage’s 
 
 ## 2. Run Claude Code in the sandbox
 
-The Flatpak does not ship Claude Code. The Claude plugin installs the official CLI from Anthropic into the app’s data directory and lets it update itself. Enable network access and keep Claude Code’s configuration in persistent, app-private storage. Let the CLI handle browser sign-in and the user’s choice of authentication method. SlideMage and its in-process plugins share the app’s permissions. Omit host-command permission and access to the host’s `~/.claude` directory. [Zed Terminal Threads](https://zed.dev/docs/ai/terminal-threads) · [Anthropic’s distribution conditions](https://code.claude.com/docs/en/legal-and-compliance#can-customers-offer-claude-code-in-their-products)
+The Flatpak does not ship Claude Code. The Claude plugin installs the official CLI from Anthropic into the app’s data directory after the user clicks the download button. Anthropic’s updater is disabled in the sandbox; the plugin checks for updates at most daily after that consented install. Enable network access and keep Claude Code’s configuration in persistent, app-private storage. Let the CLI handle browser sign-in and the user’s choice of authentication method. SlideMage and its in-process plugins share the app’s permissions. Omit host-command permission and access to the host’s `~/.claude` directory. [Zed Terminal Threads](https://zed.dev/docs/ai/terminal-threads) · [Anthropic’s distribution conditions](https://code.claude.com/docs/en/legal-and-compliance#can-customers-offer-claude-code-in-their-products)
 
 **Acceptance checks**
 
@@ -55,7 +55,7 @@ The Flatpak does not ship Claude Code. The Claude plugin installs the official C
 
 ## 3. Translate and review a slide through the published plugin
 
-Install Claude plugin v1.6.0 through SlideMage’s catalogue. Start with the released plugin and exercise its existing terminal, prompt insertion, MCP tools, and edit-review hooks. [Claude plugin v1.6.0](https://github.com/SlideMage/slidemage-plugin-claude/releases/tag/v1.6.0)
+Install Claude plugin 1.7.x (branch `feature/flatpak-claude`), use its download button to get Claude Code, and exercise its terminal, prompt insertion, MCP tools, and edit-review hooks.
 
 **Acceptance checks**
 
