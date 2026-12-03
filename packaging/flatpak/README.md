@@ -39,7 +39,7 @@ resolves the TeX tools and required files from `/app/texlive`. It then runs
 included image and resolved citation.
 
 On the first start the app creates the example project `slidemage-example` in `~/Documents/SlideMage` and opens
-it; no dialog appears. The Flatpak may write that folder only (`--filesystem=xdg-documents/SlideMage:create`). It also reads the host’s `user-dirs.dirs` (`--filesystem=xdg-config/user-dirs.dirs:ro`), so a localized Documents folder name such as `Dokumente` is found.
+it; no dialog appears. The Flatpak may write that folder only (`--filesystem=xdg-documents/SlideMage:create`). Flatpak mounts that grant at the folder’s real host path, so the app finds it as the one `~/*/SlideMage` mount, also when the Documents folder is localized (`Dokumente`).
 **Settings → General → Projects folder → Change…** picks another folder through the desktop portal and shows its
 real path on the host. If that folder is gone at the next first start, the picker opens again. To verify the
 portal path instead:
@@ -93,7 +93,7 @@ flatpak run --command=sh "$app_id" -ec '
 '
 ```
 
-Check that the effective context lists `xdg-documents/SlideMage:create` and the read-only `xdg-config/user-dirs.dirs` as its only filesystem permissions and excludes broad host filesystem and session bus permissions, access to the
+Check that the effective context lists `xdg-documents/SlideMage:create` as its only filesystem permission and excludes broad host filesystem and session bus permissions, access to the
 host’s Claude configuration, and the `org.freedesktop.Flatpak` host-command service. SlideMage, its plugins,
 and any CLI they install have network access and share access to the app’s private files, to `~/Documents/SlideMage`
 and to projects granted through the directory picker. [Flatpak sandbox permissions](https://docs.flatpak.org/en/latest/sandbox-permissions.html)

@@ -12,7 +12,7 @@ its Claude Code hooks share app-private locks when recording reviews on the
 document portal.
 The prototype build and test commands are documented under `packaging/flatpak/`.
 
-In the Flatpak, projects_folder.py names the projects folder (the default SlideMage folder in the Documents folder, which the manifest grants and Qt finds through the shared user-dirs.dirs, or the one chosen in Settings, kept in config_dir()/projects_folder). cli.py creates the example project there when no project was opened before and asks for another folder when the chosen one is gone. Host paths come from the document portal's user.document-portal.host-path attribute. init_project no longer copies the framework next to a Flatpak project. Tests in test_projects_folder.py.
+In the Flatpak, projects_folder.py names the projects folder (the default SlideMage folder in the Documents folder, which the manifest grants and which is found as the one ~/*/SlideMage mount, else through Qt, or the one chosen in Settings, kept in config_dir()/projects_folder). cli.py creates the example project there when no project was opened before and asks for another folder when the chosen one is gone. Host paths come from the document portal's user.document-portal.host-path attribute. init_project no longer copies the framework next to a Flatpak project. Tests in test_projects_folder.py.
 
 NEW:
 - Build and install a local Linux Flatpak prototype with the example project, TeX Live support and the portal-aware embedded terminal.

@@ -21,9 +21,13 @@ def in_flatpak() -> bool:
 
 
 def default_folder() -> Path:
-    """Qt reads the host's user-dirs.dirs (the manifest shares it), so a localized Documents folder is found."""
+    """The Flatpak mounts its xdg-documents/SlideMage grant at the folder's real host path, whatever the Documents
+    folder is called there (Dokumente), and shows no other part of the home folder: the one such mount, else Qt's guess."""
     from PySide6.QtCore import QStandardPaths
 
+    mounted = [path for path in Path.home().glob("*/SlideMage") if os.path.ismount(path)]
+    if len(mounted) == 1:
+        return mounted[0]
     return Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DocumentsLocation)) / "SlideMage"
 
 

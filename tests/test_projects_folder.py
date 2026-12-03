@@ -5,6 +5,7 @@ path the document portal reports."""
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QStandardPaths
@@ -19,10 +20,21 @@ def flatpak(monkeypatch, tmp_path):
     monkeypatch.setattr(project, "config_dir", lambda: tmp_path / "config")
     monkeypatch.setenv("FLATPAK_ID", "io.github.SlideMage.SlideMage")
     monkeypatch.setattr(QStandardPaths, "writableLocation", lambda location: str(tmp_path / "Dokumente"))
+    monkeypatch.setattr(Path, "home", lambda: tmp_path / "home")
 
 
 def never() -> None:
     raise AssertionError("no folder should be asked for")
+
+
+def test_the_default_folder_is_the_granted_mount_else_qts_documents_folder(tmp_path, monkeypatch):
+    qt_guess = tmp_path / "Dokumente" / "SlideMage"
+    assert projects_folder.default_folder() == qt_guess
+    granted = tmp_path / "home" / "Dokumente" / "SlideMage"
+    granted.mkdir(parents=True)
+    assert projects_folder.default_folder() == qt_guess                  # a folder, but no mount
+    monkeypatch.setattr(os.path, "ismount", lambda path: Path(path) == granted)
+    assert projects_folder.default_folder() == granted
 
 
 def test_first_start_creates_the_example_in_the_default_folder(tmp_path):
