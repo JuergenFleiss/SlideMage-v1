@@ -9,7 +9,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import diagnostics, project, splash, tex_paths, tls_trust
+from . import diagnostics, project, projects_folder, splash, tex_paths, tls_trust
 
 CLAUDE_HOOK_FLAG = "--claude-hook"   # first argument: run Claude Code's hook instead of the app (ai/claude_launch.py)
 # First argument: import everything the window needs, then exit 0, with no window. The release workflow runs
@@ -46,6 +46,13 @@ def _ask_for_project() -> Path | None:
         if sheet.pdf is None:
             return sheet.chosen
         present_pdf_file(sheet.pdf)      # no project needed; afterwards the start screen comes back
+
+
+def _choose_projects_folder() -> Path | None:
+    from .ui.dialogs.open_project import choose_projects_folder
+
+    _prepare_gui(None)
+    return choose_projects_folder()
 
 
 def _confirm_newer_project(root: Path, info: dict) -> bool:
@@ -228,7 +235,7 @@ def main(argv: list[str] | None = None) -> None:
         root = project.discover()
         if root is None:
             splash.close()  # the folder picker would open underneath it
-            root = _ask_for_project()
+            root = projects_folder.first_start_project(_choose_projects_folder) or _ask_for_project()
         if root is None:
             sys.exit(1)
 

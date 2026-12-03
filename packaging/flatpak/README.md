@@ -38,6 +38,12 @@ resolves the TeX tools and required files from `/app/texlive`. It then runs
 `flatpak run io.github.SlideMage.SlideMage --self-test --compile`, which builds five test PDFs and checks the
 included image and resolved citation.
 
+On the first start the app creates the example project `slidemage-example` in `~/Documents/SlideMage` and opens
+it; no dialog appears. The Flatpak may write that folder only (`--filesystem=xdg-documents/SlideMage:create`).
+**Settings → General → Projects folder → Change…** picks another folder through the desktop portal and shows its
+real path on the host. If that folder is gone at the next first start, the picker opens again. To verify the
+portal path instead:
+
 1. Select an empty folder in the app with **Open folder…**, leave **Add the manual and sample slides** checked,
    and choose **Create project**.
 2. Open `slidemage-manual` in the instructor view. Edit a slide, confirm its preview updates, then choose
@@ -87,10 +93,10 @@ flatpak run --command=sh "$app_id" -ec '
 '
 ```
 
-Check that the effective context excludes broad host filesystem and session bus permissions, access to the
+Check that the effective context lists `xdg-documents/SlideMage:create` as its only filesystem permission and excludes broad host filesystem and session bus permissions, access to the
 host’s Claude configuration, and the `org.freedesktop.Flatpak` host-command service. SlideMage, its plugins,
-and any CLI they install have network access and share access to the app’s private files and to projects granted
-through the directory picker. [Flatpak sandbox permissions](https://docs.flatpak.org/en/latest/sandbox-permissions.html)
+and any CLI they install have network access and share access to the app’s private files, to `~/Documents/SlideMage`
+and to projects granted through the directory picker. [Flatpak sandbox permissions](https://docs.flatpak.org/en/latest/sandbox-permissions.html)
 
 ## Distribution
 

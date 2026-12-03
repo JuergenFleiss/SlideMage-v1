@@ -22,7 +22,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QCheckBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QVBoxLayout, QWidget
 
-from ... import project
+from ... import project, projects_folder
 from ...version import VERSION_NUMBER
 from ..kit import kit_qss as q
 from ..kit.tokens import SPACE, TYPE
@@ -30,6 +30,16 @@ from ..kit.widgets import Button, Field, ModalSheet, RowButton, Surface, caption
 
 ICON_PATH = Path(__file__).resolve().parents[2] / "assets" / "icon.ico"
 NEW_FOLDER_NAME = "my-slides"
+
+
+def choose_projects_folder(parent: Optional[QWidget] = None) -> Optional[Path]:
+    """Ask for the Flatpak's projects folder (projects_folder.py) and keep the answer; None if cancelled."""
+    start = projects_folder.get()
+    chosen = QFileDialog.getExistingDirectory(parent, "Projects folder", str(start if start.is_dir() else Path.home()))
+    if not chosen:
+        return None
+    projects_folder.set(Path(chosen))
+    return Path(chosen)
 
 
 class OpenProjectSheet(ModalSheet):
@@ -111,7 +121,7 @@ class OpenProjectSheet(ModalSheet):
         self.rows: list[RowButton] = []
         for path in project.recent_projects():
             status = project.project_status(path, self._app_version)
-            row = RowButton("folder", status.name, str(status.path), mono_sub=True, chip=self._chip(status))
+            row = RowButton("folder", status.name, projects_folder.host_path(status.path), mono_sub=True, chip=self._chip(status))
             row.setEnabled(status.exists)
             row.status = status
             row.clicked.connect(lambda path=status.path: self.choose(path))

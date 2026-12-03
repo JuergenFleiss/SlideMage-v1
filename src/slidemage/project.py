@@ -579,7 +579,7 @@ def init_project(path: Path, copy_example: bool = True) -> None:
 
     copy_example=True seeds it with the bundled demo project, then copies
     the sibling LaTeX framework if one is not already there and the project
-    was not selected through the Flatpak document portal. An empty scaffold
+    is not in the Flatpak. An empty scaffold
     is created when copy_example is False or the template is unavailable.
     Existing unrelated files are preserved; any path the operation would
     overwrite or replace raises ProjectCreationError before any project
@@ -600,9 +600,9 @@ def init_project(path: Path, copy_example: bool = True) -> None:
         )
         latex_dir = template_dir("latex")
         sibling_latex = path.parent / "latex"
-        # A document portal grant covers the selected folder and its descendants. Use the
-        # bundled framework when the project was created through such a grant.
-        copied_latex = (latex_dir is not None and not is_flatpak_document_path(path)
+        # A Flatpak project sits in a folder grant (a portal's covers the folder and its descendants, the
+        # projects folder is the user's own): a framework copy next to it would not belong there, so use the bundled one.
+        copied_latex = (latex_dir is not None and not os.environ.get("FLATPAK_ID")
                         and not os.path.lexists(sibling_latex))
         if copied_latex:
             shutil.copytree(latex_dir, sibling_latex)

@@ -40,7 +40,7 @@ import shiboken6
 from PySide6.QtCore import QThread, QTimer
 from PySide6.QtWidgets import QCheckBox, QComboBox, QDoubleSpinBox, QLabel, QLineEdit, QMessageBox, QSpinBox, QWidget
 
-from ... import app_settings, diagnostics, preview_build, slide_preview, slide_templates, slide_versioning, updater, version
+from ... import app_settings, diagnostics, preview_build, projects_folder, slide_preview, slide_templates, slide_versioning, updater, version
 from ...ai import ai_profile, routes
 from ...plugins import session
 from ...latex_edit import DEFAULT_TAB_WIDTH_CHARS, TAB_WIDTH_SETTING_KEY
@@ -51,6 +51,7 @@ from ..kit.widgets import BusyIndicator, Button, Field, ModalSheet, Page, Segmen
 from ..workspace import debug_log_ui
 from ..workspace.centre import RESUME_TABS_SETTING
 from ..workspace.source_file import autosave_on
+from .open_project import choose_projects_folder
 from .settings_deck_groups import DeckGroupsSection
 from .settings_ai import PROMPTS_KEY, AiPage
 from .settings_languages import LanguagesSection
@@ -127,6 +128,16 @@ class GeneralTab(Page):
         layout.addWidget(Field("Saving", self.autosave_check))
         layout.addWidget(caption("Off, a file is saved with Ctrl+S; its edits stay in the editor until then, and "
                                  "leaving them is asked about. The same switch is in the top bar."))
+
+        if projects_folder.in_flatpak():
+            self.folder_label = QLabel()
+            self.folder_label.setWordWrap(True)
+            change = Button("Change…", "secondary")
+            change.clicked.connect(self._on_projects_folder)
+            layout.addWidget(Field("Projects folder", row(self.folder_label, change)))
+            layout.addWidget(caption("Where the example project is created on first start. Projects elsewhere are "
+                                     "opened with the folder picker."))
+            self._show_projects_folder()
 
         self.live_render_check = QCheckBox("Render the Preview after each autosave")
         self.live_render_check.setChecked(bool(app_settings.get(app.project, LIVE_RENDER_SETTING_KEY, False)))
@@ -244,6 +255,14 @@ class GeneralTab(Page):
             note += f" {updater.TOKEN_ENV_VAR} is set and takes precedence."
         layout.addWidget(caption(note))
         layout.addStretch(1)
+
+    def _show_projects_folder(self) -> None:
+        folder = projects_folder.get()
+        self.folder_label.setText(projects_folder.host_path(folder) + ("" if folder.is_dir() else " (not found)"))
+
+    def _on_projects_folder(self) -> None:
+        if choose_projects_folder(self) is not None:
+            self._show_projects_folder()
 
     def _on_template(self, index: int) -> None:
         key = self.template_combo.itemData(index)

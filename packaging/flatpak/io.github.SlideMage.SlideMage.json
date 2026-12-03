@@ -23,6 +23,7 @@
         "--socket=fallback-x11",
         "--device=dri",
         "--share=network",
+        "--filesystem=xdg-documents/SlideMage:create",
         "--env=QT_QPA_PLATFORMTHEME=xdgdesktopportal",
         "--env=QTWEBENGINEPROCESS_PATH=/app/bin/QtWebEngineProcess",
         "--env=QTWEBENGINE_DICTIONARIES_PATH=/app/qtwebengine_dictionaries",
