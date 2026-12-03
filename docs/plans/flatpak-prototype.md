@@ -2,6 +2,16 @@
 
 The prototype is complete when a user can open a project, compile a deck, translate a slide through the embedded Claude Code terminal, review the edit, and compile the result. Both TeX and Claude Code run inside the Flatpak. The user selects the project folder and decides when to submit each prompt.
 
+## Checkpoint and handoff — 2026-12-03
+
+The implementation is at `b51d1b1c` on the local `flatpak-prototype` branch. The installed x86-64 Flatpak is `io.github.SlideMage.SlideMage`, OSTree commit `4f29602b`. Use `packaging/flatpak/README.md` in the prototype checkout for build and install instructions and the acceptance commands.
+
+- The user submitted a real Claude Pro translation through Claude plugin 1.6.0 in the installed app. The linked German slide `vsc` remains saved alongside its English source `f64`. After the portal lock fix, both review marks were restored with deck provenance for the German slide. Keep that translation for subsequent checks.
+- The German preview and `../flatpak-env/demo/pdf/Risiko-messen.pdf` were verified. The exported deck contains the translated text, vector figure, and resolved Markowitz citation.
+- Installed checks passed with `packaging/flatpak/check-tex.sh` and `packaging/flatpak/check-portal.sh`. The portal regression covers creation, plugin editing and preview, review persistence across reopening, and PDF output. The pinned native Claude Code binary also started offline from the actual portal-selected directory on `4f29602b`. The live Claude Pro session took place on the preceding build.
+
+Work is paused here. A fresh GUI picker walkthrough and a fully user-driven rerun on the final installation are optional. If the project resumes, distribution and update policy for the optional CLI, ARM64, and Flathub are separate follow-up work. The handoff can be used without access to the user's Claude account.
+
 ## 1. Compile a real deck
 
 Start a `flatpak-prototype` branch from the synced `main` of `JuergenFleiss/SlideMage-v1`. Build a locally installable x86-64 Flatpak on a KDE/Qt 6 runtime. Include SlideMage, its Python dependencies and Qt WebEngine, the LaTeX framework, and the example project used by the existing installer.
