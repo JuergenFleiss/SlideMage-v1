@@ -209,6 +209,12 @@ jobs:
       - name: The folder has Qt's xcb plugin (Linux)
         if: runner.os == 'Linux'
         run: test -n "$(find dist/SlideMage-folder -name libqxcb.so)" || { echo "::error::no platforms/libqxcb.so in the build"; exit 1; }
+      - name: The folder has the example's previews (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          dir=$(find dist/SlideMage-folder -type d -name example-renders)
+          test -n "$dir" || { echo "::error::no slidemage_template/example-renders in the build"; exit 1; }
+          du -sh "$dir"
       - name: Self-test the folder (Windows)
         if: runner.os == 'Windows'
         timeout-minutes: 5
