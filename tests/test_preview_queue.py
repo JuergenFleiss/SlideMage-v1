@@ -1029,7 +1029,7 @@ def test_dependency_change_updates_the_label_with_identical_pixels(pane):
     pdf = pdf_at(target.context.root / 'input.pdf')
     renderer.store.put(resolver.fast_key(spec.unit), pdf, record['images'], dict(
         unit=spec.unit.label, template=spec.unit.template, manifest=manifest.entries,
-        inventory=render_evidence.inventory_state(inventory, [path, dependency]),
+        inventory=render_evidence.inventory_state(inventory, [path, dependency], target.context.root),
         frame_number=spec.unit.frame_number, rendered_at=time.time()))
     view.show_slide(target, None, 'One', '')
     view._on_step_selected(1)

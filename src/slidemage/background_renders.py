@@ -1033,7 +1033,7 @@ class BackgroundRenderer:
                  *[Path(path) for path, _state in manifest.tex_files]]
         meta = dict(unit=unit.label, rendered_at=time.time(), duration_ms=int((time.time() - evidence["started"]) * 1000),
                     manifest=manifest.entries, tex_digest=manifest.tex_digest, tex_files=manifest.tex_files,
-                    inventory=render_evidence.inventory_state(evidence["inventory"], paths),
+                    inventory=render_evidence.inventory_state(evidence["inventory"], paths, self.ctx.root),
                     machine=render_key.machine_id(), engine_fp=self.resolver.engine_fp, frame_number=unit.frame_number,
                     width=STORE_WIDTH, template=unit.template)
         if self.store.failure(key) is not None:

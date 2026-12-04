@@ -54,7 +54,7 @@ def test_inventory_ignores_unrelated_names_and_relists_only_as_needed(tmp_path, 
         return render_evidence.search_inventory(root, env, **kwargs)
 
     def evidence(current):
-        return render_evidence.inventory_state(current, inputs)
+        return render_evidence.inventory_state(current, inputs, root)
 
     monkeypatch.setattr(os, 'scandir', listing)
     settle()

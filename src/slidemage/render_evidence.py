@@ -5,11 +5,13 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from fnmatch import fnmatchcase
+from functools import lru_cache
 import hashlib
 from io import BytesIO
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import threading
 import time
@@ -163,19 +165,35 @@ def _bundled_framework():
     return _BUNDLED_CACHE['folder'], _BUNDLED_CACHE['prefix']
 
 
-def _label(folder) -> str:
+@lru_cache(maxsize=8)
+def _names(project_root: Path, home: Path):
+    # The project's own, the framework folders it finds beside it (project.sibling_framework_dirs), then the home.
+    names = {str(project_root): '<project>', str(project_root.parent / 'latex'): '<project>/../latex',
+             str(project_root.parent / 'SlideMage' / 'latex'): '<project>/../SlideMage/latex', str(home): '~'}
+    return re.compile('(?:' + '|'.join(map(re.escape, names)) + r')(?![\w.-])'), names
+
+
+def _named(value, project_root: Path) -> str:
+    """A path (or paths joined by os.pathsep) with the project folder, the framework copied beside it and the home
+    folder named, not located: a project that is moved or copied to another computer keeps its keys, and the
+    example's renders made on another one count as current."""
+    pattern, names = _names(project_root, Path.home())
+    return pattern.sub(lambda found: names[found.group()], str(value))
+
+
+def _label(folder, project_root: Path) -> str:
     """A search folder as evidence. SlideMage's own framework is named, not located: a one-file build unpacks it into
     a new temporary folder at every start, and a moved install would otherwise make every render stale."""
     bundled, _prefix = _bundled_framework()
-    return BUNDLED if bundled is not None and Path(folder).absolute() == bundled else str(folder)
+    return BUNDLED if bundled is not None and Path(folder).absolute() == bundled else _named(folder, project_root)
 
 
-def _place(path: Path) -> str:
+def _place(path: Path, project_root: Path) -> str:
     """A file's location as evidence, the bundled framework named by _label's rule."""
     bundled, prefix = _bundled_framework()
     if bundled is not None and os.path.normcase(str(path)).startswith(prefix) and path.is_relative_to(bundled):
         return f'{BUNDLED}/{path.relative_to(bundled).as_posix()}'
-    return str(path)
+    return _named(path, project_root)
 
 
 def without_package_dirs(texinputs: str) -> str:
@@ -206,7 +224,7 @@ def search_inventory(project_root: Path, env: dict, *, force=False, inputs=()) -
     conservative, stems = {}, {}
     project_root = project_root.absolute()
     for root in search_roots(project_root, env):
-        label = _label(root)
+        label = _label(root, project_root)
         names = []
         pending = [root]
         while pending:
@@ -241,19 +259,19 @@ def search_inventory(project_root: Path, env: dict, *, force=False, inputs=()) -
                 if any(fnmatchcase(found.removeprefix('decks/'), pattern) for pattern in PROBES):
                     names.append(found)
                 else:
-                    stems.setdefault(path.stem, set()).add(_place(path))
+                    stems.setdefault(path.stem, set()).add(_place(path, project_root))
         if names:
             conservative[label] = sorted(names)
     return {'conservative': digest(conservative),
             'stems': {stem: sorted(paths) for stem, paths in stems.items()}}
 
 
-def inventory_state(inventory: dict, inputs) -> dict:
+def inventory_state(inventory: dict, inputs, project_root: Path) -> dict:
     """Evidence to record, or compare with a record: conservative names and input-stem candidates."""
     stems = set()
     for name in inputs:
         path = Path(name)
-        if not path.is_absolute() or _place(path) in inventory['stems'].get(path.stem, ()):
+        if not path.is_absolute() or _place(path, project_root) in inventory['stems'].get(path.stem, ()):
             stems.add(path.stem)
     return {'conservative': inventory['conservative'],
             'stems': {stem: inventory['stems'].get(stem, []) for stem in sorted(stems)}}
@@ -277,10 +295,12 @@ def configuration_state(project_root: Path, env: dict) -> dict:
         ('SLIDEMAGE_LATEX', 'SOURCE_DATE_EPOCH', 'FORCE_SOURCE_DATE', 'OSFONTDIR',
          'VARTEXFONTS', 'SLIDEMAGE_PREVIEW_FORMAT')}
     if 'SLIDEMAGE_LATEX' in relevant:
-        relevant['SLIDEMAGE_LATEX'] = _label(relevant['SLIDEMAGE_LATEX'])
+        relevant['SLIDEMAGE_LATEX'] = _label(relevant['SLIDEMAGE_LATEX'], project_root)
     if 'TEXINPUTS' in relevant and (texinputs := without_package_dirs(relevant.pop('TEXINPUTS'))):
         relevant['TEXINPUTS'] = texinputs  # an empty value is the same as none
-    return {'environment': relevant, 'tools': tools, 'rc': input_state(rc)}
+    return {'environment': {name: _named(value, project_root) for name, value in relevant.items()}, 'tools': tools,
+            'rc': {_named(path, project_root): state and [_named(state[0], project_root), state[1]]
+                   for path, state in input_state(rc).items()}}
 
 
 class ValidationPass:

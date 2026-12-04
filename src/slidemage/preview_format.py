@@ -139,7 +139,7 @@ def _fresh(manifest: Path, project_root: Path, env: dict) -> bool:
         data = json.loads(manifest.read_text(encoding='utf-8'))
         states = FileStates(search_roots(project_root, env))
         names = [item[0] for item in data['inputs']]
-        return (data['inventory'] == inventory_state(search_inventory(project_root, env, inputs=names), names)
+        return (data['inventory'] == inventory_state(search_inventory(project_root, env, inputs=names), names, project_root)
                 and data['configuration'] == configuration_state(project_root, env)
                 and all(_stamp(Path(item[0]), states) == item for item in data['inputs']))
     except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError):
@@ -283,7 +283,7 @@ def _build(preamble, directory, *, project_root: Path, env, log, cancel=None):
         states = FileStates(search_roots(project_root, env))
         stamps = [stamp for name in _fls_inputs(fls, cwd, directory) if (stamp := _stamp(Path(name), states))]
         names = [stamp[0] for stamp in stamps]
-        inventory = inventory_state(search_inventory(project_root, env, inputs=names), names)
+        inventory = inventory_state(search_inventory(project_root, env, inputs=names), names, project_root)
         configuration = configuration_state(project_root, env)
     except (OSError, ValueError):
         disable(directory)

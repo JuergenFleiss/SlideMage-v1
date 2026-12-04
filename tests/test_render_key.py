@@ -111,7 +111,7 @@ def make_record(resolver, unit, inputs):
                 machine=render_key.machine_id(), tex_digest=manifest.tex_digest, tex_files=manifest.tex_files,
                 inventory=render_evidence.inventory_state(
                     render_evidence.search_inventory(resolver.ctx.root, compiler.build_env(resolver.ctx)),
-                    [unit.source_path, *[rel for _kind, rel, _sha in manifest.entries]]))
+                    [unit.source_path, *[rel for _kind, rel, _sha in manifest.entries]], resolver.ctx.root))
     return key, meta
 
 
@@ -149,6 +149,32 @@ def test_a_render_ignores_page_number_changes_but_explains_stale_inputs(ctx, res
     assert resolver.lookup(unit).why == "file media/pic.png"
     write(image, "img")
     assert resolver.lookup(unit).why == "inventory"
+
+
+def test_a_render_stays_current_when_the_project_moves_to_another_folder_and_home(ctx, resolver, store, tmp_path, monkeypatch):
+    """The example's renders are made on another computer (docs/plans/prerendered-example.md): the key and the
+    inventory evidence name the project folder and the home folder, they do not locate them."""
+    def use_home(home):
+        write(home / ".latexmkrc", "$silent = 1;")
+        for name in ("HOME", "USERPROFILE"):
+            monkeypatch.setenv(name, str(home))
+        monkeypatch.setenv("TEXMFVAR", str(home / ".cache" / "texlive"))
+
+    use_home(tmp_path / "home1")
+    unit = unit_for(ctx)
+    slide = write(unit.source_path, "slide")
+    write(ctx.root / ".latexmkrc", "$pdf_mode = 4;")
+    key, meta = make_record(resolver, unit, [slide])
+    store_render(store, key, meta)
+    assert resolver.lookup(unit).state is Freshness.FRESH
+
+    moved = ProjectContext.at(tmp_path / "elsewhere" / "proj")
+    shutil.copytree(ctx.root, moved.root)
+    use_home(tmp_path / "home2")
+    there = render_key.Resolver(moved, resolver.hashes, store, engine_fp=lambda: resolver.engine_fp)
+    unit_there = replace(unit, source_path=moved.slides_dir / unit.source_path.name)
+    assert there.fast_key(unit_there) == key
+    assert there.lookup(unit_there).state is Freshness.FRESH
 
 
 def test_a_changed_tex_file_stales_a_render_made_on_this_machine_only(ctx, resolver, store, tmp_path):
