@@ -13,6 +13,7 @@ values, latexmkrc files) and the inventory evidence (search folders and file pla
 folder as `~` (render_evidence._named); tool paths stay as they are. render_evidence.inventory_state takes the project
 root. render_key.RENDER_SCHEMA is 4. Tests: test_render_key.py (a moved project and home keep a render current),
 test_bundled_copies.py (init_project copies the bundled renders).
+The release workflow renders it once on Linux (job example-renders) and every build bundles it as slidemage_template/example-renders; where the TeX differs from that machine's, the previews show as outdated until they render again.
 
 NEW: A new example project shows its slide previews at once, without waiting for them to render.
 - A new example project comes with the previews of its manual already rendered.

@@ -382,3 +382,6 @@ example/.slidemage/project.json
 
 # Reusable single-slide preview wrappers (safe to remove with build output).
 **/decks/_slidemage_preview-*.tex
+
+# The example's pre-rendered previews, made at packaging time (example_renders.py) and bundled by the spec.
+example-renders/

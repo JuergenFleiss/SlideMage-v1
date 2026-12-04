@@ -119,6 +119,9 @@ def _example_datas():
 TEMPLATE_DATAS = [
     *_example_datas(),
     (str(ROOT / "latex"), "slidemage_template/latex"),
+    # The example's previews, rendered at packaging time (example_renders.py): a new example project starts with them.
+    # Release builds download them first (release.yml); a local build without them still works.
+    *([(str(ROOT / "example-renders"), "slidemage_template/example-renders")] if (ROOT / "example-renders").is_dir() else []),
 ]
 
 # PyInstaller only actually embeds this on Windows (.ico) and macOS
