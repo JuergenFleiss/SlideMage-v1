@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The example project's previews, rendered once at packaging time: a new user's `slidemage-example` starts with them.
 
-`python -m slidemage.example_renders build <out_dir>` renders deck slidemage-manual, Instructor view, English, in a
-fresh copy of the bundled example, and leaves its render store in <out_dir>. Packaging bundles that folder next to the
+`python -m slidemage.example_renders build <out_dir>` compiles deck slidemage-manual (Instructor view, English) in a
+fresh copy of the bundled example, renders its remaining slides, and leaves the render store in <out_dir>. Packaging bundles that folder next to the
 example (`project.template_dir("example-renders")`); `project.init_project` calls `seed` to copy it into the new
 project's render store. The render keys name paths under the project and the home folder, not locate them
 (render_evidence._named), so the renders count as current in any folder and for any user, as long as the TeX
@@ -18,6 +18,7 @@ from pathlib import Path
 import shutil
 import sys
 import tempfile
+import threading
 
 from . import project
 
@@ -35,9 +36,10 @@ def seed(project_root: Path) -> None:
 
 
 def build(out_dir: Path) -> int:
-    """Render the example's manual (Instructor, English) into a new render store at `out_dir`, headless, one batch at
-    a time. Returns the number of slides that did not render."""
-    from . import background_renders, deck_scan, render_store
+    """Compile the example's manual (Instructor, English), keep its slides in a new render store at `out_dir`, and
+    render the rest (those the compile does not give) there, headless, one batch at a time. Returns the number of
+    slides that did not render."""
+    from . import background_renders, compile_records, compiler, deck_scan, render_store
     from .idle_gate import IdleGate
 
     with tempfile.TemporaryDirectory(prefix="slidemage-example-") as tmp:
@@ -49,8 +51,20 @@ def build(out_dir: Path) -> int:
         gate = IdleGate(startup_delay=0, idle_after=0, only_on_mains=lambda: False, cpu_load=lambda: 0.0, is_busy=lambda: [])
         renderer = background_renders.BackgroundRenderer(ctx, store, gate=gate, decks=lambda: [deck])
         try:
-            units = background_renders.deck_units(ctx, deck, VIEW, LANGUAGE)
-            renderer._plan = list(enumerate(units))
+            # The whole-deck compile the app runs for a deck: its slides go to the store (ingest_compile, as in
+            # BackgroundPreviews._on_compiled), and the slides that need their deck can then be rendered in it.
+            job = compiler.CompileJob(deck, VIEW, None, language=LANGUAGE)
+            published = []          # run_job returns once the PDF is on its way to its place: (done, PDF)
+            ready = threading.Event()
+            if not compiler.run_job(ctx, job, lambda line: None, on_relocated=lambda *result: (published.append(result), ready.set())):
+                raise RuntimeError(f"the example's {DECK} did not compile")
+            ready.wait()
+            record = compile_records.read_record(ctx.build_dir, job.jobname)
+            if not published[0][0] or record is None:
+                raise RuntimeError(f"the example's {DECK} was not published")
+            renderer.ingest_compile(job, published[0][1], record)
+            units = background_renders.deck_units(ctx, deck, VIEW, LANGUAGE, context_ready=lambda: True)
+            renderer._plan = [(n, unit) for n, unit in enumerate(units) if not renderer.resolver.lookup(unit).usable]
             while renderer._plan or renderer.scheduler.pending():
                 renderer._top_up()
                 renderer.scheduler.run_next()

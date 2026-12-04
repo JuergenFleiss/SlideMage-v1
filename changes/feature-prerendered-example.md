@@ -3,8 +3,10 @@ reason: direct request: a new user's example project should come with its previe
 
 A new example project (project.init_project with copy_example) copies a bundled render store, if the build has one,
 into the project's render-store folder (example_renders.seed). `python -m slidemage.example_renders build <out>`
-makes that folder at packaging time: it renders deck slidemage-manual, Instructor view, English, in a fresh copy of the
-example, headless, through the background renderer's own batches, and leaves the store without work/, tmp/ and trash-*.
+makes that folder at packaging time: it compiles deck slidemage-manual (Instructor view, English) in a fresh copy of the
+example as the app does and keeps the slides of that compile (BackgroundRenderer.ingest_compile), renders the others,
+among them those that need their deck, through the background renderer's own batches, headless, and leaves the store
+without work/, tmp/ and trash-*. The compile's PDF and record stay in the temporary project, not in the store.
 So that such renders count as current in any folder and for any user, the render key's configuration (environment
 values, latexmkrc files) and the inventory evidence (search folders and file places) name the project folder as
 `<project>`, the framework folders beside it as `<project>/../latex` and `<project>/../SlideMage/latex`, and the home
