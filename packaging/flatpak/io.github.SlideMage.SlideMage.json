@@ -53,7 +53,8 @@
                 "install -d /app/share/icons/hicolor/scalable/apps/",
                 "sed -E '1s/( width=\"([0-9]+)\") height=\"[0-9]+\"/\\1 height=\"\\2\"/' src/slidemage/assets/icon.svg > /app/share/icons/hicolor/scalable/apps/io.github.SlideMage.SlideMage.svg",
                 "install -Dm644 LICENSE THIRD_PARTY_NOTICES.md -t /app/share/licenses/io.github.SlideMage.SlideMage/",
-                "cp -R LICENSES /app/share/licenses/io.github.SlideMage.SlideMage/"
+                "cp -R LICENSES /app/share/licenses/io.github.SlideMage.SlideMage/",
+                "export HOME=/tmp/seed-home XDG_CACHE_HOME=/tmp/seed-home/.var/app/$FLATPAK_ID/cache XDG_CONFIG_HOME=/tmp/seed-home/.var/app/$FLATPAK_ID/config QT_QPA_PLATFORM=offscreen PYTHONPATH=/app/share/slidemage/src:/app/lib/python3.13/site-packages && mkdir -p $XDG_CACHE_HOME $XDG_CONFIG_HOME && . /app/share/slidemage/texlive-env.sh && python3 -m slidemage.example_renders build /app/share/slidemage/example-renders"
             ],
             "sources": [
                 {"type": "dir", "path": "../../src", "dest": "src"},
