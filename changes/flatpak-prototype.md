@@ -14,6 +14,8 @@ The prototype build and test commands are documented under `packaging/flatpak/`.
 
 In the Flatpak, projects_folder.py names the projects folder (the default SlideMage folder in the Documents folder, which the manifest grants and which is found as the one ~/*/SlideMage mount, else through Qt, or the one chosen in Settings, kept in config_dir()/projects_folder). cli.py creates the example project there when no project was opened before and asks for another folder when the chosen one is gone. Host paths come from the document portal's user.document-portal.host-path attribute. init_project no longer copies the framework next to a Flatpak project. Tests in test_projects_folder.py.
 
+AI setup's closed boxes and column heads said "(no route installed)" for a side without a route and cut it off in the 480 px popover; ai_setup.py's NO_ROUTE is now "Not installed".
+
 NEW:
 - Build and install a local Linux Flatpak prototype with the example project, TeX Live support and the portal-aware embedded terminal.
 - The Flatpak creates the example project in `~/Documents/SlideMage` on first start, with no folder dialog; Settings → General → Projects folder changes the folder through the portal and shows its path on the host.
