@@ -31,7 +31,7 @@ def publish(request, rendered_at=1):
     manifest = resolver.build_manifest([str(unit.source_path)])
     inventory = render_evidence.search_inventory(resolver.ctx.root, {})
     meta = dict(unit=unit.label, template=unit.template, rendered_at=rendered_at, manifest=manifest.entries,
-                inventory=render_evidence.inventory_state(inventory, [unit.source_path]), frame_number=unit.frame_number)
+                inventory=render_evidence.inventory_state(inventory, [unit.source_path], resolver.ctx.root), frame_number=unit.frame_number)
     pdf = resolver.store.root / "input.pdf"
     pdf.write_bytes(b"%PDF test")
     png = BytesIO()

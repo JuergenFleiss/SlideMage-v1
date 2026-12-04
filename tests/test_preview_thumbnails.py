@@ -39,7 +39,7 @@ def publish(listing, resolver, row, colours):
     manifest = resolver.build_manifest([str(source)])
     inventory = render_evidence.search_inventory(ctx.root, {})
     meta = dict(unit=unit.label, template=unit.template, manifest=manifest.entries, frame_number=unit.frame_number,
-                inventory=render_evidence.inventory_state(inventory, [source]))
+                inventory=render_evidence.inventory_state(inventory, [source], ctx.root))
     pdf = store.root / 'input.pdf'
     pdf.write_bytes(b'%PDF test')
     pages = []

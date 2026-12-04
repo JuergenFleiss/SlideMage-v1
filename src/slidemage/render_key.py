@@ -36,7 +36,7 @@ from .project import ProjectContext
 
 # Bump when the wrapper logic (slide_preview) or this key changes what a render looks like. A test
 # guards the wrapper helpers' source (tests/test_render_key.py).
-RENDER_SCHEMA = 3     # 2: every reveal step (all_steps) whatever the slide restricts; 3: pages 1920 px wide
+RENDER_SCHEMA = 4     # 2: every reveal step (all_steps) whatever the slide restricts; 3: pages 1920 px wide; 4: paths named
 
 KIND_PROJECT = "project"        # under the project folder: rel path from the root
 KIND_FRAMEWORK = "framework"    # under a LaTeX framework folder (slide_templates.framework_dirs): rel path from it
@@ -217,7 +217,8 @@ class Resolver:
                 if max(info.st_mtime, info.st_ctime) >= evidence["started"]:
                     return False
             current = render_evidence.search_inventory(self.ctx.root, compiler.build_env(self.ctx))
-            return render_evidence.inventory_state(current, paths) == render_evidence.inventory_state(evidence["inventory"], paths)
+            return (render_evidence.inventory_state(current, paths, self.ctx.root)
+                    == render_evidence.inventory_state(evidence["inventory"], paths, self.ctx.root))
         except (OSError, ValueError):
             return False
 
@@ -383,7 +384,7 @@ class Resolver:
                 why = f"file {changed}"
             elif not self.tex_current(record, validation):
                 why = "tex files"
-            elif render_evidence.inventory_state(current, paths) == record["inventory"]:
+            elif render_evidence.inventory_state(current, paths, self.ctx.root) == record["inventory"]:
                 same = record.get("frame_number") == unit.frame_number
                 return Lookup(Freshness.FRESH if same else Freshness.FRESH_NUMBERING_DIFFERS, record, key)
         failure = self.store.failure(key)

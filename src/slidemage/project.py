@@ -616,6 +616,8 @@ def init_project(path: Path, copy_example: bool = True) -> None:
             framework_source=latex_dir if copied_latex else None,
             example_source=example_dir)
         _state_languages(path)
+        from . import example_renders
+        example_renders.seed(path)
         return
 
     conflicts = _scaffold_conflicts(path)
