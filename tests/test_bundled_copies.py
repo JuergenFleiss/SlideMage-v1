@@ -225,6 +225,22 @@ def test_init_project_seeds_example_and_records_baseline(tmp_path, existing_late
         example_source=project.template_dir("example")) == []
 
 
+def test_init_project_copies_the_bundled_renders_into_a_new_render_store(tmp_path, monkeypatch):
+    seed = tmp_path / "seed"
+    write(seed / "index.sqlite", "db")
+    write(seed / "objects" / "ab" / "abc" / "p001.webp", "page")
+    real = project.template_dir
+    monkeypatch.setattr(project, "template_dir", lambda name: seed if name == "example-renders" else real(name))
+    project.init_project(tmp_path / "new_project", copy_example=True)
+    store = project.render_store_cache_dir(tmp_path / "new_project")
+    assert (store / "objects" / "ab" / "abc" / "p001.webp").read_text() == "page"
+
+    kept = project.render_store_cache_dir(tmp_path / "kept")
+    write(kept / "index.sqlite", "mine")
+    project.init_project(tmp_path / "kept", copy_example=True)
+    assert (kept / "index.sqlite").read_text() == "mine" and not (kept / "objects").exists()
+
+
 def _run_dialog(monkeypatch, root, bundle, choose: str):
     from PySide6.QtWidgets import QMessageBox, QWidget
 
