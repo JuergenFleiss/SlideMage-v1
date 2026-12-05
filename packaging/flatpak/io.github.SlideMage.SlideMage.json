@@ -74,7 +74,7 @@
             "buildsystem": "simple",
             "only-arches": ["x86_64"],
             "build-commands": [
-                "cp -a /usr/lib/sdk/texlive/. /app/texlive/ && export HOME=/tmp/seed-home XDG_CACHE_HOME=/tmp/seed-home/.var/app/$FLATPAK_ID/cache XDG_CONFIG_HOME=/tmp/seed-home/.var/app/$FLATPAK_ID/config QT_QPA_PLATFORM=offscreen PYTHONPATH=/app/share/slidemage/src:/app/lib/python3.13/site-packages && mkdir -p $XDG_CACHE_HOME $XDG_CONFIG_HOME && . /app/share/slidemage/texlive-env.sh && (python3 -m slidemage.example_renders build /app/share/slidemage/example-renders; status=$?; rm -rf /app/texlive; mkdir /app/texlive; exit $status)"
+                "cp -a /usr/lib/sdk/texlive/. /app/texlive/ && unset SOURCE_DATE_EPOCH && export HOME=/tmp/seed-home XDG_CACHE_HOME=/tmp/seed-home/.var/app/$FLATPAK_ID/cache XDG_CONFIG_HOME=/tmp/seed-home/.var/app/$FLATPAK_ID/config QT_QPA_PLATFORM=offscreen PYTHONPATH=/app/share/slidemage/src:/app/lib/python3.13/site-packages && mkdir -p $XDG_CACHE_HOME $XDG_CONFIG_HOME && . /app/share/slidemage/texlive-env.sh && (python3 -m slidemage.example_renders build /app/share/slidemage/example-renders; status=$?; rm -rf /app/texlive; mkdir /app/texlive; exit $status)"
             ]
         }
     ]

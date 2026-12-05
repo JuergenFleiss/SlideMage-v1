@@ -42,11 +42,6 @@ def build(out_dir: Path) -> int:
     from . import background_renders, compile_records, compiler, deck_scan, render_store
     from .idle_gate import IdleGate
 
-    from . import _seed_debug
-    import logging
-    logging.basicConfig(level=logging.WARNING, stream=sys.stdout)
-    logging.getLogger("slidemage.background").setLevel(logging.DEBUG)
-    _seed_debug.dump("build")
     with tempfile.TemporaryDirectory(prefix="slidemage-example-") as tmp:
         root = Path(tmp) / "slidemage-example"
         project.init_project(root)
@@ -67,7 +62,7 @@ def build(out_dir: Path) -> int:
             record = compile_records.read_record(ctx.build_dir, job.jobname)
             if not published[0][0] or record is None:
                 raise RuntimeError(f"the example's {DECK} was not published")
-            print('SEEDDEBUG ingested', renderer.ingest_compile(job, published[0][1], record), flush=True)
+            renderer.ingest_compile(job, published[0][1], record)
             units = background_renders.deck_units(ctx, deck, VIEW, LANGUAGE, context_ready=lambda: True)
             renderer._plan = [(n, unit) for n, unit in enumerate(units) if not renderer.resolver.lookup(unit).usable]
             while renderer._plan or renderer.scheduler.pending():
