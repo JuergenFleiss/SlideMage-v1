@@ -687,6 +687,19 @@ def test_the_slides_make_room_where_a_dragged_slide_will_land(make_list, qapp):
     slide_list.hide()
 
 
+def test_the_drag_picture_is_the_row_on_an_opaque_background(make_list, qapp):
+    slide_list, _window, _path = make_list(FRONT_AND_SECTIONS)
+    tree = slide_list.tree
+    slide_list.resize(280, 600)
+    slide_list.show()
+    qapp.processEvents()
+    rect = tree.visualItemRect(item_of(slide_list, "aaa"))
+    image = tree.drag_picture(rect).toImage()       # Qt's own was transparent: Wayland showed it as a black box
+    assert image.width() >= rect.width() and all(
+        image.pixelColor(x, y).alpha() == 255 for x in range(0, image.width(), 7) for y in range(0, image.height(), 7))
+    slide_list.hide()
+
+
 def test_a_section_is_renamed_in_place_and_remembers_a_collapsed_heading(make_list, qapp):
     slide_list, _window, path = make_list(FRONT_AND_SECTIONS)
     choose_section(slide_list, "One")

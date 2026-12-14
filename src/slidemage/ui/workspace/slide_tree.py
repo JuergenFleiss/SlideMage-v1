@@ -14,8 +14,8 @@ from pathlib import Path
 from dataclasses import dataclass
 from typing import Optional
 
-from PySide6.QtCore import QEvent, QModelIndex, QPersistentModelIndex, QPointF, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QKeyEvent, QPainter, QPen, QPixmap
+from PySide6.QtCore import QEvent, QModelIndex, QPersistentModelIndex, QPoint, QPointF, QRectF, QSize, Qt, Signal
+from PySide6.QtGui import QColor, QCursor, QDrag, QFont, QFontMetrics, QKeyEvent, QPainter, QPen, QPixmap, QRegion
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QLineEdit,
@@ -422,6 +422,7 @@ class SlideTree(QTreeWidget):
         self.multi = False   # more than one slide selected
         self._extends_selection = False
         self._review_pressed = False      # a press on a row's check button is under way (mousePressEvent)
+        self._theme = theme
         self.delegate = SlideDelegate(self, theme, state)
         self.setItemDelegate(self.delegate)
         self.itemClicked.connect(self._on_clicked)
@@ -601,6 +602,32 @@ class SlideTree(QTreeWidget):
         index = self.indexFromItem(item)
         rect = self.content_rect(self.visualRect(index), self.gap_side(index))
         return item, ABOVE_ITEM if point.y() < rect.center().y() else BELOW_ITEM
+
+    def drag_picture(self, rect) -> QPixmap:
+        """The row at `rect` of the viewport, on an opaque background."""
+        ratio = self.devicePixelRatioF()
+        picture = QPixmap(rect.size() * ratio)
+        picture.setDevicePixelRatio(ratio)
+        picture.fill(QColor(self._theme.tokens.surface))
+        painter = QPainter(picture)
+        self.viewport().render(painter, QPoint(), QRegion(rect))
+        painter.end()
+        return picture
+
+    def startDrag(self, supported_actions) -> None:
+        """Qt's own drag picture is the rows painted on a transparent pixmap, which Wayland shows as a black box: the
+        picture here is the row picked up (the current one), on the list's own surface color."""
+        indexes = [i for i in self.selectedIndexes() if i.flags() & Qt.ItemFlag.ItemIsDragEnabled]
+        if not indexes:
+            return
+        rect = self.visualRect(self.currentIndex() if self.currentIndex() in indexes else indexes[0])
+        drag = QDrag(self)
+        drag.setMimeData(self.model().mimeData(indexes))
+        drag.setPixmap(self.drag_picture(rect))
+        cursor = self.viewport().mapFromGlobal(QCursor.pos()) - rect.topLeft()
+        drag.setHotSpot(QPoint(min(max(cursor.x(), 0), rect.width()), min(max(cursor.y(), 0), rect.height())))
+        drag.exec(supported_actions, Qt.DropAction.MoveAction)     # the drop itself is dropEvent's
+        self._set_gap(None)
 
     def dragMoveEvent(self, event) -> None:
         super().dragMoveEvent(event)      # accepts the drag and scrolls near the edges
