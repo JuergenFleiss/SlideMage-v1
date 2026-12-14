@@ -11,7 +11,7 @@ from PySide6.QtTest import QTest
 from conftest import write_test_file
 from slidemage import deck_scan
 from slidemage.fileio import read_text_exact as read
-from slidemage.ui.workspace.slide_list import ABOVE_ITEM, BELOW_ITEM
+from slidemage.ui.workspace.slide_tree import ABOVE_ITEM, BELOW_ITEM
 from slidemage.ui.workspace.slide_tree import BLOCK
 from test_slide_list_gui import make_list, ids, item_of  # noqa: F401 -- fixture
 

@@ -14,7 +14,7 @@ from pathlib import Path
 from dataclasses import dataclass
 from typing import Optional
 
-from PySide6.QtCore import QEvent, QModelIndex, QPointF, QRectF, QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QModelIndex, QPersistentModelIndex, QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QKeyEvent, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -41,6 +41,9 @@ DATA = Qt.ItemDataRole.UserRole       # the SectionRow or SlideRow of an item
 BLOCK = int(DATA) + 1
 SECTION_HEIGHT = 36                   # 8 px gap above the heading, then 28
 SLIDE_HEIGHT = 44
+# Where a drop lands in a row (QAbstractItemView.DropIndicatorPosition's values), as `moved` reports it.
+ON_ITEM, ABOVE_ITEM, BELOW_ITEM = 0, 1, 2
+DROP_GAP = 36                         # the room the slides make where dragged slides will land
 REVIEW_HEIGHT = 68
 THUMB_W, THUMB_H = 56, 31.5
 
@@ -135,7 +138,8 @@ class SlideDelegate(QStyledItemDelegate):
 
     def sizeHint(self, option: QStyleOptionViewItem, index: QModelIndex) -> QSize:
         row = index.data(DATA)
-        return QSize(0, SECTION_HEIGHT if isinstance(row, (SectionRow, BlockRow)) else REVIEW_HEIGHT if row.unreviewed else SLIDE_HEIGHT)
+        height = SECTION_HEIGHT if isinstance(row, (SectionRow, BlockRow)) else REVIEW_HEIGHT if row.unreviewed else SLIDE_HEIGHT
+        return QSize(0, height + (DROP_GAP if self._tree.gap_side(index) else 0))
 
     @staticmethod
     def review_button(rect) -> QRectF:
@@ -174,6 +178,15 @@ class SlideDelegate(QStyledItemDelegate):
         painter.save()
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         tokens = self._theme.tokens
+        side = self._tree.gap_side(index)
+        if side:
+            option = QStyleOptionViewItem(option)
+            full, option.rect = option.rect, self._tree.content_rect(option.rect, side)
+            top = full.top() if side == ABOVE_ITEM else option.rect.bottom() + 1
+            slot = QRectF(full.left() + 2, top + 4, full.width() - 4, DROP_GAP - 8)
+            painter.setBrush(QColor(tokens.info_bg))
+            painter.setPen(QPen(QColor(tokens.info), 1.5, Qt.PenStyle.DashLine))
+            painter.drawRoundedRect(slot, RADIUS_SM, RADIUS_SM)
         if isinstance(data, (SectionRow, BlockRow)):
             self._paint_section(painter, option, index, data, tokens)
         else:
@@ -401,8 +414,9 @@ class SlideTree(QTreeWidget):
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.setDragEnabled(True)
         self.setAcceptDrops(True)
-        self.setDropIndicatorShown(True)
+        self.setDropIndicatorShown(False)    # the rows make room instead (drag_gap)
         self.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
+        self._gap: Optional[tuple[QPersistentModelIndex, int]] = None    # (slide row, ABOVE_ITEM | BELOW_ITEM) while dragging
         self.collapsed: set[str] = set()   # titles of the sections the user closed
         self._all_open = False
         self.multi = False   # more than one slide selected
@@ -557,13 +571,55 @@ class SlideTree(QTreeWidget):
             index = step(index)
         return index if index.isValid() else self.currentIndex()
 
+    # -- dragging: the slides make room where the dragged ones will land ------------------
+
+    def gap_side(self, index: QModelIndex) -> int:
+        """ABOVE_ITEM or BELOW_ITEM when the drop gap is on that side of the row at `index`, else 0."""
+        gap = self._gap
+        return gap[1] if gap is not None and gap[0].isValid() and QModelIndex(gap[0]) == index else 0
+
+    @staticmethod
+    def content_rect(rect, side: int):
+        """The part of a row's `rect` that shows the row, without the drop gap on `side` (0: no gap)."""
+        return rect.adjusted(0, DROP_GAP if side == ABOVE_ITEM else 0, 0, -DROP_GAP if side == BELOW_ITEM else 0)
+
+    def _set_gap(self, gap: Optional[tuple[QModelIndex, int]]) -> None:
+        old = self._gap
+        if (old is None) == (gap is None) and (gap is None or (QModelIndex(old[0]), old[1]) == gap):
+            return
+        self._gap = (QPersistentModelIndex(gap[0]), gap[1]) if gap is not None else None
+        for index in {QModelIndex(old[0]) if old is not None and old[0].isValid() else None,
+                      gap[0] if gap is not None else None} - {None}:
+            self.delegate.sizeHintChanged.emit(index)
+
+    def _drop_place(self, point) -> tuple[Optional[QTreeWidgetItem], int]:
+        """(item under `point`, where): a slide's upper half is ABOVE_ITEM, its lower half BELOW_ITEM (Qt's own test
+        gave only 8 px at each edge of a 44 px row, so a drop nearly always landed on the slide); a heading is ON_ITEM."""
+        item = self.itemAt(point)
+        if not isinstance(self.data_of(item), SlideRow):
+            return item, ON_ITEM
+        index = self.indexFromItem(item)
+        rect = self.content_rect(self.visualRect(index), self.gap_side(index))
+        return item, ABOVE_ITEM if point.y() < rect.center().y() else BELOW_ITEM
+
+    def dragMoveEvent(self, event) -> None:
+        super().dragMoveEvent(event)      # accepts the drag and scrolls near the edges
+        item, side = self._drop_place(event.position().toPoint())
+        dragging_slides = not isinstance(self.data_of(self.currentItem()), SectionRow)    # a section takes another's place
+        self._set_gap((self.indexFromItem(item), side) if dragging_slides and side != ON_ITEM else None)
+
+    def dragLeaveEvent(self, event) -> None:
+        self._set_gap(None)
+        super().dragLeaveEvent(event)
+
     def dropEvent(self, event) -> None:
         """Report the drop instead of letting Qt move the items: the deck file
         is what changes, and the list is rebuilt from it."""
-        target = self.data_of(self.itemAt(event.position().toPoint()))
+        item, position = self._drop_place(event.position().toPoint())
+        target = self.data_of(item)
+        self._set_gap(None)
         current = self.data_of(self.currentItem())
         sources = [current] if isinstance(current, SectionRow) else self.selected_rows()
-        position = int(self.dropIndicatorPosition().value)
         event.setDropAction(Qt.DropAction.IgnoreAction)   # nothing for Qt to remove from the source
         event.accept()
         if target is not None and sources:

@@ -8,11 +8,13 @@ from dataclasses import replace
 from threading import Event
 from types import SimpleNamespace
 from unittest.mock import Mock
+import warnings
+
 import pytest
-from PySide6.QtCore import QCoreApplication, QEvent, QPointF, Qt, QTimer
-from PySide6.QtGui import QDropEvent, QFontMetrics, QGuiApplication, QImage, QPainter, QPixmap
+from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QPointF, Qt, QTimer
+from PySide6.QtGui import QDragMoveEvent, QDropEvent, QFontMetrics, QGuiApplication, QImage, QPainter, QPixmap
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QAbstractItemView, QLineEdit, QStyleOptionViewItem, QWidget
+from PySide6.QtWidgets import QLineEdit, QStyleOptionViewItem, QWidget
 
 from conftest import wait_until
 from slidemage import deck_editor, deck_outline
@@ -25,7 +27,8 @@ from slidemage.ui.kit.widgets import Toast
 from slidemage.ui.workspace import compile_actions
 from slidemage.ui.workspace import slide_list as slide_list_module
 from slidemage.ui.workspace.actions import build_registry
-from slidemage.ui.workspace.slide_list import ABOVE_ITEM, BELOW_ITEM, ON_ITEM, SlideList
+from slidemage.ui.workspace.slide_list import SlideList
+from slidemage.ui.workspace.slide_tree import ABOVE_ITEM, BELOW_ITEM, DROP_GAP, ON_ITEM
 from slidemage.ui.workspace.slide_tree import DATA, THUMB_H, THUMB_W, meta_text
 from slidemage.ui.workspace.state import WorkspaceState
 
@@ -635,21 +638,52 @@ def test_the_tree_reports_a_drop_instead_of_moving_items_itself(make_list, monke
     qapp.processEvents()
     drops = []
     tree.moved.connect(lambda *args: drops.append(args), Qt.ConnectionType.DirectConnection)
-    monkeypatch.setattr(tree, "dropIndicatorPosition",
-                        lambda: QAbstractItemView.DropIndicatorPosition.AboveItem)
-    target = item_of(slide_list, "ddd")
-    event = drop_event(tree.visualItemRect(target).center())
+    rect = tree.visualItemRect(item_of(slide_list, "ddd"))
+    event = drop_event(rect.center() - QPoint(0, 5))                         # the upper half of a slide: above it
     focus(slide_list, "aaa")
     tree.dropEvent(event)
     event.accept.assert_called_once()
     event.setDropAction.assert_called_once_with(Qt.DropAction.IgnoreAction)
     sources, dropped_on, position = drops[-1]
     assert [r.call.id for r in sources] == ["aaa"] and dropped_on.call.id == "ddd" and position == ABOVE_ITEM
+    tree.dropEvent(drop_event(rect.center() + QPoint(0, 5)))                  # the lower half: below it
+    assert drops[-1][1].call.id == "ddd" and drops[-1][2] == BELOW_ITEM
     tree.setCurrentItem(head_of(slide_list, "Two"))                           # a section is dragged alone
     tree.dropEvent(drop_event(tree.visualItemRect(head_of(slide_list, "One")).center()))
     assert drops[-1][0][0].title == "Two" and drops[-1][1].title == "One"
     tree.dropEvent(drop_event(tree.viewport().rect().bottomRight()))           # below the last row: no target
-    assert len(drops) == 2
+    assert len(drops) == 3
+    slide_list.hide()
+
+
+def drag_move(tree, point):
+    mime = tree.model().mimeData(tree.selectedIndexes())
+    with warnings.catch_warnings():     # PySide marks the only constructor deprecated
+        warnings.simplefilter("ignore", DeprecationWarning)
+        event = QDragMoveEvent(point, Qt.DropAction.MoveAction, mime, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier)
+    tree.dragMoveEvent(event)
+
+
+def test_the_slides_make_room_where_a_dragged_slide_will_land(make_list, qapp):
+    slide_list, _window, _path = make_list(FRONT_AND_SECTIONS)
+    tree = slide_list.tree
+    slide_list.resize(280, 600)
+    slide_list.show()
+    qapp.processEvents()
+    focus(slide_list, "aaa")
+    target = item_of(slide_list, "ddd")
+    plain = tree.visualItemRect(target)
+    drag_move(tree, plain.center() + QPoint(0, 5))                            # the lower half of ddd
+    qapp.processEvents()
+    grown = tree.visualItemRect(target)
+    assert grown.height() == plain.height() + DROP_GAP and grown.top() == plain.top()     # the gap opens below ddd
+    drag_move(tree, grown.center() - QPoint(0, 20))                           # its upper half: the gap moves above
+    qapp.processEvents()
+    assert tree.visualItemRect(target).height() == plain.height() + DROP_GAP
+    assert tree.gap_side(tree.indexFromItem(target)) == ABOVE_ITEM
+    drag_move(tree, tree.visualItemRect(head_of(slide_list, "One")).center())  # a heading: the drop goes into it
+    qapp.processEvents()
+    assert tree.visualItemRect(target).height() == plain.height()
     slide_list.hide()
 
 

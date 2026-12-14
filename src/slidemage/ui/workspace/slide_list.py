@@ -52,7 +52,7 @@ from ..kit import kit_qss as q
 from ..kit.theme import ThemeManager
 from ..kit.widgets import Button, IconButton, PopoverMenu, Toast, enable_clear_button
 from .menus import VIEW_LABELS, add_commands
-from .slide_tree import BlockRow, SlideTree, tooltip_text
+from .slide_tree import ABOVE_ITEM, ON_ITEM, BlockRow, SlideTree, tooltip_text
 from .state import VIEWS, DeckWork, WorkspaceState
 
 UNDO_LIMIT = 20
@@ -63,8 +63,6 @@ WIDTH = 280   # the default width of the column
 MIN_WIDTH = 220
 MAX_WIDTH = 520
 WIDTH_SETTING = "left_column_width"
-# QAbstractItemView.DropIndicatorPosition: where in a row a drop landed.
-ON_ITEM, ABOVE_ITEM, BELOW_ITEM = 0, 1, 2
 
 VARIANT_TITLES = {
     "slide": "Live (follows the current version)",
