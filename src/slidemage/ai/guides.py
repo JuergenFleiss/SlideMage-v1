@@ -130,10 +130,12 @@ Space: decide the structure before the spacing
    (too much space below an equation, at the top of a block) is not fixed with a negative \\vspace on the slide:
    leave it and tell the user it looks like a theme issue.
 4. Free space has one place, and most slides keep it at the bottom: everything at the top, \\bigskip between the
-   groups, the free space below. Use \\vfill only to move a takeaway (rule 5) to the bottom of a slide that is
-   more than a third empty: one \\vfill, directly before the takeaway, never two. Groups of equal weight (two
-   points, claim and evidence) are not spread apart with \\vfill: that leaves holes and a group floating in the
-   middle. Never put \\vfill before \\source or \\note: it is kept there and splits the free space.
+   groups, the free space below. A short slide whose content fills less than about half the free height and has
+   no takeaway is centered instead: \\begin{standardframe}[c]{...} splits the free space evenly above and below
+   (the \\source line stays at the bottom). Use \\vfill only to move a takeaway (rule 5) to the bottom of a slide
+   that is more than a third empty: one \\vfill, directly before the takeaway, never two. Groups of equal weight
+   (two points, claim and evidence) are not spread apart with \\vfill: that leaves holes and a group floating in
+   the middle. Never put \\vfill before \\source or \\note: it is kept there and splits the free space.
 5. Make the point visible: the sentence the slide exists for goes in its own element, not as one more bullet: a
    block with a short title (\\begin{alertblock}{One parameter, not two effects}; never an empty title, which
    draws an empty bar) or a bold line after the \\vfill. A title that states the claim ("X is two poles of one
