@@ -82,17 +82,91 @@ Images, notes and text helpers.
 - Escape LaTeX specials in text: \\& \\% \\_ \\# \\$. Euro: \\EUR. Do not invent macro names: use
   standard LaTeX, beamer, or macros that appear in the project's slides (search for them)."""
 
+# Sources of the layout rules (2026-12-15): the beamer user guide's "Guidelines for Creating Presentations"
+# (Tantau: 20-40 words a frame, two list levels, no shrinking to fit, figure text as large as body text);
+# Butterick, Practical Typography (line length, one text size throughout, no centered text); Williams, The
+# Non-Designer's Design Book (proximity, alignment); Mayer's multimedia principles (labels next to what they
+# name, the point signaled); Tufte (small multiples share axes, direct labels); Anthropic's pptx skill (one gap
+# scale, one render check). The \vfill and gap behavior was measured by compiling in standardframe
+# (docs/plans/layout-guide.md, not in the repository).
 _LAYOUT = """\
-Layout helpers (prefer these to hand-measured shifts).
-- Content is top-aligned automatically; do not add vertical shifts. [c] centers a frame.
-- Two columns go inside standardframe: \\begin{columns}[t,onlytextwidth] with column{0.48\\linewidth} x2.
-  Do not combine columns with \\pause reveals next to a bulky image; use an overlay or a minipage.
+Layout: helpers first, then the rules for space. Prefer these to hand-measured shifts.
+
+Helpers
+- Content is top-aligned automatically; [c] centers a frame.
+- Two columns go inside standardframe: \\begin{columns}[t,onlytextwidth] with column{0.48\\linewidth} x2. Do not
+  combine columns with \\pause reveals next to a bulky image; use an overlay or a minipage.
 - Tables: \\begin{SMTable}[gap=12pt]{lcc} with \\toprule \\midrule \\bottomrule.
 - Blocks: block, exampleblock, alertblock, definitionblock, infoblock, referenceblock.
 - A stacked fraction in a list: use \\tallitem instead of \\item on that line and the next.
-- \\shrinklists{1|2|3} makes lists one to three sizes smaller; \\small or \\footnotesize shrink text.
-- A frame that is full overflows into the footer: the lint and render_preview show it; shorten
-  the text or split the slide rather than shrinking below \\footnotesize."""
+- \\shrinklists{1|2|3} makes lists one to three sizes smaller; \\small or \\footnotesize shrink text. These are for
+  secondary text only (a caption, a label, the cells of a dense comparison table), never to make body text fit
+  (rule 7).
+- Text beside a figure in columns: \\begin{columns}[c,onlytextwidth] centers both columns vertically; do not
+  spread the text with \\itemsep or shift it with \\hspace.
+
+Amount
+- 20 to 40 words on a slide, about 80 at most (the title, the \\source line and short labels in a figure or
+  diagram of up to about four words each not counted). More than that: cut words or split the slide.
+- A line holds at most about 90 characters; a bullet longer than one line gets shorter first.
+- Lists have at most two levels.
+
+Space: decide the structure before the spacing
+1. Find the groups first. Most slides have two or three: a claim, its evidence, a takeaway. Points of one group
+   go in one list (a pair of contrasts becomes a sublist under the point they explain); a new group starts a new
+   list, block or column. Five equal bullets are a structure missing, not a spacing problem. A line that
+   explains a point stays under it as a sublist, even a sublist of one item; never promote it to a bullet of its
+   own, which makes it look like a separate claim.
+2. Gaps show the groups: the gap between groups is at least twice the gap inside one. A heading or label sits
+   closer to what it names than to anything else.
+3. Never type lengths for spacing. No \\vspace{..}, \\\\[..], \\hspace{..}, \\setlength{\\itemsep}{..} or empty lines;
+   the theme already spaces lists, blocks and paragraphs. Between groups use \\bigskip (\\vfill only as rule 4
+   says); \\medskip only for a smaller step. One slide uses the same gap between all its groups. A displayed
+   equation that the rest of the slide refers to is a group of its own: \\bigskip after it too (without it, it
+   sits half as far from the next list as the groups do from each other and looks like part of the first group).
+   Typed values are fine where they are data or measured positions, not spacing: coordinates of data in a plot,
+   overlay coordinates at page positions, and one fixed height shared by boxes that must be equally tall side by
+   side (the same \\begin{minipage}[t][<height>][t] in every column). A gap that looks wrong in the theme itself
+   (too much space below an equation, at the top of a block) is not fixed with a negative \\vspace on the slide:
+   leave it and tell the user it looks like a theme issue.
+4. Free space has one place, and most slides keep it at the bottom: everything at the top, \\bigskip between the
+   groups, the free space below. Use \\vfill only to move a takeaway (rule 5) to the bottom of a slide that is
+   more than a third empty: one \\vfill, directly before the takeaway, never two. Groups of equal weight (two
+   points, claim and evidence) are not spread apart with \\vfill: that leaves holes and a group floating in the
+   middle. Never put \\vfill before \\source or \\note: it is kept there and splits the free space.
+5. Make the point visible: the sentence the slide exists for goes in its own element, not as one more bullet: a
+   block with a short title (\\begin{alertblock}{One parameter, not two effects}; never an empty title, which
+   draws an empty bar) or a bold line after the \\vfill. A title that states the claim ("X is two poles of one
+   parameter") is better than one that names the topic ("X").
+6. Shared edges: columns start on the same top line ([t]); text and figures share left edges; never center body
+   text, only equations, figures and titles.
+7. Text sizes: two or three per slide at most, and the same ones on every slide of the deck. Body text is not
+   shrunk to make it fit (no \\small for a whole slide): cut words or split the slide. \\small is for secondary
+   text (see Helpers); nothing below \\footnotesize.
+
+Figures and tikz
+- Text in a figure is as large as the slide's text: titles and labels at body size, tick numbers \\small at
+  least, never \\tiny or \\scriptsize. If the figure gets crowded at that size, use fewer ticks, fewer or shorter
+  labels (a panel title fits its panel's width), not smaller text and never a flatter plot: larger text does not
+  justify shrinking the data area.
+- Size an image by width (width=\\linewidth in a column, or a fraction of \\textwidth), never by height and width
+  together; let it use the free height rather than leaving an empty band below it.
+- In a tikz figure with several panels, derive every position from a few values set once at the top (panel
+  width, panel height, column gap, row gap). Work them out from the free area, in this order: the free height
+  and width of the slide (below the title, above the \\source line), minus the text the figure needs, then
+  divided among the panels. The figure fills the free width and height; never place panels at hand-typed
+  coordinates (the data inside a panel keeps its own coordinates). Row gap at least twice the gap between a
+  panel's title and its plot.
+- Panels that are compared (small multiples) share the same axes, scales and ticks, so they can be read against
+  each other; label the data directly rather than through a legend, and keep gridlines faint.
+- Labels never overlap data: put annotations (medians, values) above the tallest mark or outside the plot area,
+  next to what they name, and units on the axis itself, not in a legend.
+
+Check
+- A full frame overflows into the footer: the lint and render_preview show it.
+- After a layout change, look at render_preview once against the amount, rules 2, 4 and 6 and the figure rules:
+  groups readable, free space in one place, edges aligned, figure text readable, no label on data. Fix what is
+  wrong, render once more, stop."""
 
 
 def _translation(ctx: ProjectContext) -> str:
